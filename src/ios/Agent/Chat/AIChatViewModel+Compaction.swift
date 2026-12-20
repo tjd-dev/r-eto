@@ -511,9 +511,11 @@ extension AIChatViewModel {
         // [T-programmatic-prompt-no-composer] Consume the provenance with the
         // text: the eventual send() must know whether this was the composer's.
         let fromComposer = pendingSendIsFromComposer
+        let fromWalkie = pendingSendFromWalkie
         pendingSendText = nil
         pendingSendAttachments = []
         pendingSendIsFromComposer = false
+        pendingSendFromWalkie = false
 
         // Show the message as queued immediately
         // [T-paste-live-bubble-card] Same birth-time plan as send()/enqueue:
@@ -523,6 +525,7 @@ extension AIChatViewModel {
         var queuedPrompt = QueuedPrompt(text: text, attachments: atts,
                                         pastePlan: pastePlanned.plan)
         queuedPrompt.fromComposer = fromComposer
+        queuedPrompt.fromWalkie = fromWalkie
         promptQueue.append(queuedPrompt)
         let chatMsg = ChatMessage(role: .user, content: text, isQueued: true)
         chatMsg.queuedPromptId = queuedPrompt.id
@@ -549,6 +552,8 @@ extension AIChatViewModel {
                 attachments = atts
                 inputText = text
                 send()
+            } else if fromWalkie {
+                sendWalkieMessage(text)
             } else {
                 send(overrideText: text, overrideAttachments: atts)
             }
@@ -654,6 +659,7 @@ extension AIChatViewModel {
         pendingSendText = nil
         pendingSendAttachments = []
         pendingSendIsFromComposer = false
+        pendingSendFromWalkie = false
     }
 
     /// Number of recent user-text turns kept verbatim as inference anchors when

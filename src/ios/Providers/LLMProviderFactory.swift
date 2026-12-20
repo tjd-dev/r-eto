@@ -323,7 +323,7 @@ enum LLMProviderFactory {
         let customBase = instance.effectiveCustomBaseURL
         let provider = OpenAIProvider(apiKey: key, model: model, customBaseURL: customBase ?? "https://openrouter.ai/api", appendV1Suffix: customBase == nil)
         provider.extraHeaders = [
-            "HTTP-Referer": "https://github.com/tjd-dev/minions",
+            "HTTP-Referer": "https://github.com/tjd-dev/r-eto",
             "X-Title": "R. Eto",
         ]
         provider.useOpenRouterCompat = true

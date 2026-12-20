@@ -25,6 +25,8 @@ protocol VoiceActivityDelegate: AnyObject {
     /// `reason` distinguishes silence-triggered ends (mic should stop)
     /// from max-length forced flushes (mic should keep recording).
     func voiceActivityDidEnd(audioData: Data, reason: SegmentEndReason)
+    /// Continuous boosted microphone samples, before speech detection.
+    func microphoneDidUpdate(pcmData: Data, sampleRate: Double)
     /// Live PCM float during speech (optional; for waveform / preview).
     func voiceActivityDidUpdate(pcmData: Data)
     /// Capture was interrupted (call/Siri/route) and could NOT be auto-resumed —
@@ -34,6 +36,9 @@ protocol VoiceActivityDelegate: AnyObject {
 
 extension VoiceActivityDelegate {
     func voiceActivityDidStart() {}
+    func microphoneDidUpdate(pcmData: Data, sampleRate: Double) {
+        voiceActivityDidUpdate(pcmData: pcmData)
+    }
     func voiceActivityDidUpdate(pcmData: Data) {}
     func voiceActivityInterrupted() {}
 }
@@ -806,9 +811,10 @@ final class VoiceActivityDetector: NSObject {
         // mic is on — the library's voiceDidContinue only fires DURING a detected
         // speech segment, so relying on it leaves the waveform flat until VAD
         // trips speech-start.
+        let waveformRate = buffer.format.sampleRate
         let waveformData = samples.withUnsafeBytes { Data($0) }
         DispatchQueue.main.async { [weak self] in
-            self?.delegate?.voiceActivityDidUpdate(pcmData: waveformData)
+            self?.delegate?.microphoneDidUpdate(pcmData: waveformData, sampleRate: waveformRate)
         }
 
         captureLock.lock()

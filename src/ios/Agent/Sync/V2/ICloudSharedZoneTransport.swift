@@ -1,7 +1,30 @@
 import Foundation
 import CloudKit
+import Combine
 
 private let logger = AppLogger(category: "SyncTransport")
+
+/// Transfers can overlap. Publish only the transition between busy and idle,
+/// without treating queued records or a retry delay as network activity.
+@MainActor
+final class ICloudSyncActivity: ObservableObject {
+    static let shared = ICloudSyncActivity()
+    enum Operation { case send, fetch, recent }
+
+    @Published private(set) var isActive = false
+    private var operations = Set<Operation>() {
+        didSet {
+            if operations.isEmpty != oldValue.isEmpty { isActive = !operations.isEmpty }
+        }
+    }
+
+    func set(_ operation: Operation, active: Bool) {
+        if active { operations.insert(operation) }
+        else { operations.remove(operation) }
+    }
+
+    func reset() { operations.removeAll() }
+}
 
 /// CloudKit transport for v2. All same-Apple-ID devices share three
 /// fixed zones in the private database (no per-device zones — that's
@@ -88,7 +111,11 @@ final class ICloudSharedZoneTransport: NSObject, SyncTransport {
     // MARK: - State
 
     private let container: CKContainer
-    private var syncEngine: CKSyncEngine?
+    private var syncEngine: CKSyncEngine? {
+        didSet {
+            if syncEngine == nil { ICloudSyncActivity.shared.reset() }
+        }
+    }
     private var stateSerialization: CKSyncEngine.State.Serialization?
     private let stateURL: URL
 
@@ -208,8 +235,14 @@ final class ICloudSharedZoneTransport: NSObject, SyncTransport {
     /// migration backlog. Last successful execution time, persisted so
     /// we don't re-query the same window after a quick relaunch.
     private static let recentFetchLastKey = "cloudSync.v2.recentFetchLastAt"
-    /// In-flight guard.
-    private var recentFetchInFlight: Bool = false
+    /// The recent-window queries run outside CKSyncEngine's delegate events.
+    private var recentFetchInFlight: Bool = false {
+        didSet {
+            if syncEngine != nil {
+                ICloudSyncActivity.shared.set(.recent, active: recentFetchInFlight)
+            }
+        }
+    }
     /// Repeating timer that re-runs fetchRecentV2 every recentFetchInterval
     /// seconds while the engine is up.
     private var recentFetchTimer: DispatchSourceTimer?
@@ -1639,6 +1672,16 @@ final class ICloudSharedZoneTransport: NSObject, SyncTransport {
 
 @available(iOS 17.0, *)
 extension ICloudSharedZoneTransport: CKSyncEngineDelegate {
+    nonisolated private func reportActivity(_ operation: ICloudSyncActivity.Operation,
+                                            active: Bool, engine: CKSyncEngine) {
+        // Preserve the delegate's will/did ordering, even for very short syncs.
+        let from = ObjectIdentifier(engine)
+        DispatchQueue.main.async { [weak self] in
+            guard Self.isCurrentEngine(from, current: self?.syncEngine.map(ObjectIdentifier.init)) else { return }
+            ICloudSyncActivity.shared.set(operation, active: active)
+        }
+    }
+
     nonisolated func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) {
         switch event {
         case .stateUpdate(let stateUpdate):
@@ -1667,8 +1710,11 @@ extension ICloudSharedZoneTransport: CKSyncEngineDelegate {
             Task { @MainActor [weak self] in
                 self?.handleSentRecordZoneChanges(sent)
             }
-        case .fetchedDatabaseChanges, .didSendChanges, .didFetchChanges,
-             .didFetchRecordZoneChanges, .willSendChanges, .willFetchChanges,
+        case .willSendChanges: reportActivity(.send, active: true, engine: syncEngine)
+        case .didSendChanges: reportActivity(.send, active: false, engine: syncEngine)
+        case .willFetchChanges: reportActivity(.fetch, active: true, engine: syncEngine)
+        case .didFetchChanges: reportActivity(.fetch, active: false, engine: syncEngine)
+        case .fetchedDatabaseChanges, .didFetchRecordZoneChanges,
              .willFetchRecordZoneChanges, .sentDatabaseChanges:
             break
         @unknown default:

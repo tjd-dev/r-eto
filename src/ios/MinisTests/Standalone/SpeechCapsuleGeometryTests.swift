@@ -190,7 +190,7 @@ check("drag end snaps before the offset is saved",
 check("speed badge is an overlay (not in the button's layout)",
       view.contains(".overlay(alignment: .bottomTrailing) {\n            if state.speechSpeed > 1.0 {"))
 let fab = source("Views/ContentView/ContentView+FAB.swift")
-check("home FAB row is an obstacle for the capsule", fab.contains(".frame(height: 56)") && fab.contains(".capsuleProtectedFrame(\"homeFAB\")"))
+check("home FAB row is an obstacle for the capsule", fab.contains(".avoidingFold()\n        .capsuleProtectedFrame(\"homeFAB\")"))
 
 print(failures == 0 ? "\n✅ ALL PASSED" : "\n❌ \(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

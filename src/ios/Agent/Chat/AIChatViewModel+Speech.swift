@@ -395,6 +395,7 @@ extension AIChatViewModel {
     /// rule.
     private var canSpeakNow: Bool {
         let state = VoiceOutputState.shared
+        if turnFromWalkie && EtoWalkie.replySpeech == .off { return false }
         return TurnSpeechGate.canSpeak(turnSpeechOverride,
                                        globalEnabled: state.isEnabled,
                                        muted: state.isMuted,

@@ -155,6 +155,7 @@ struct ChatToolbarKey: Equatable {
 struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
     let key: ChatToolbarKey
     @Environment(\.etoBrowserBesideChat) private var besideBrowser
+    var showsPrincipal = true
     /// [T-ios-navbar-menu-baritem] False while ChatNavMenuBarItemInstaller
     /// owns the "..." as a real UIBarButtonItem: the SwiftUI trailing item is
     /// then left out entirely, so the bridge has nothing of ours to push.
@@ -169,13 +170,15 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
     @ViewBuilder let trailing: () -> Trailing
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        let eq = lhs.key == rhs.key && lhs.showsTrailing == rhs.showsTrailing
+        let eq = lhs.key == rhs.key && lhs.showsPrincipal == rhs.showsPrincipal
+            && lhs.showsTrailing == rhs.showsTrailing
             && lhs.trailingCollapsed == rhs.trailingCollapsed
         #if DEBUG
         if !eq {
             // Name the exact field that broke equality so a false-negative
             // key can be pinned from device logs.
             var diffs: [String] = []
+            if lhs.showsPrincipal != rhs.showsPrincipal { diffs.append("showsPrincipal") }
             if lhs.key.navTitle != rhs.key.navTitle {
                 let l = lhs.key.navTitle, r = rhs.key.navTitle
                 if l.sessionTitle != r.sessionTitle { diffs.append("sessionTitle") }
@@ -215,7 +218,7 @@ struct ChatToolbarHost<Title: View, Trailing: View>: View, Equatable {
             .frame(width: 0, height: 0)
             .allowsHitTesting(false)
             .toolbar {
-                ToolbarItem(placement: .principal) { if !besideBrowser { title() } }
+                ToolbarItem(placement: .principal) { if showsPrincipal && !besideBrowser { title() } }
                 if showsTrailing {
                     if trailingCollapsed {
                         ChatCollapsedTrailingItem(content: trailing)
@@ -662,12 +665,16 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
     }
 
     fileprivate static func buildMenu(key: Key, coordinator: Coordinator) -> UIMenu {
-        // [fork-models] First, since the header no longer offers it.
-        var groups: [UIMenuElement] = [
-            UIMenu(options: .displayInline, children: [
-                modeMenu(key.mode) { coordinator.parent.onMode($0) },
-            ]),
-        ]
+        var modelActions: [UIMenuElement] = [modeMenu(key.mode) { coordinator.parent.onMode($0) }]
+        if let level = key.mode.thinking {
+            let reasoning = UIAction(title: AppLocalized("Reasoning"),
+                                     image: UIImage(systemName: "brain")) { _ in
+                coordinator.parent.onMode(.thinkingLevel)
+            }
+            reasoning.subtitle = level
+            modelActions.append(reasoning)
+        }
+        var groups: [UIMenuElement] = [UIMenu(options: .displayInline, children: modelActions)]
 
         var firstGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("New Thread"),

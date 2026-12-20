@@ -52,6 +52,15 @@ check("pills inside the centred block", {
 }())
 check("Threads stays independent of sync", toolbar.contains(#"Text("Threads")"#)
       && !toolbar.contains("titleSyncIndicator") && !toolbar.contains("migrationSubtitle"))
+let threads = source("Fork/Threads/EtoThreadViews.swift")
+check("only the visible vertical-bar greeting replaces the principal title",
+      threads.contains("var etoGreetingIsHeader: Bool { homeUsesVerticalBar && etoShowsMainRow }")
+      && toolbar.contains("else if !etoGreetingIsHeader {\n            ToolbarItem(placement: .principal)"))
+check("the greeting keeps the network controls outside its chat button",
+      threads.contains("if isHeader { NetworkStatusBadges() }"))
+check("sync is announced and has a non-colour cue when transparency is reduced",
+      threads.contains(#"Text("iCloud Sync")"#) && threads.contains(#"Text("Syncing...")"#)
+      && threads.contains(#"Image(systemName: "arrow.triangle.2.circlepath.icloud")"#))
 check("Tools opens iCloud sync details", toolbar.contains("activeToolSheet = .syncMigrationDetail")
       && toolbar.contains(#"Label("iCloud Sync", systemImage: "icloud")"#))
 check("centring is a Layout", centre.contains("private struct BarCentreLayout: Layout"))

@@ -85,8 +85,10 @@ print("\n[4] Inline composer has no second row below the placeholder")
 for w in [CGFloat(94), 140, 200] {
     let frame = placeholderFrame(text: "Message Eto with a very long custom name", tvWidth: w,
                                  numberOfLines: 1, bindWidth: true)
-    let line = UIFont.systemFont(ofSize: 16.5).lineHeight
-    check("w=\(Int(w)): one line inside the field", frame.width <= w + 0.5 && frame.height <= ceil(line))
+    // UIKit can round a UILabel to 20 pt even when UIFont reports 19 pt.
+    // Compare against an actual single-line label using the same font.
+    let line = old("Message", w).height
+    check("w=\(Int(w)): one line inside the field", frame.width <= w + 0.5 && line > 0 && frame.height == line)
 }
 
 print("\n[5] Shipping source keeps BOTH halves of the fix")

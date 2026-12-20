@@ -1246,7 +1246,7 @@ final class OpenRouterVoiceProvider: VoiceProvider {
     /// Same attribution headers the models request already sends.
     override func applyVoiceAuth(_ request: inout URLRequest) {
         super.applyVoiceAuth(&request)
-        request.setValue("https://github.com/tjd-dev/minions", forHTTPHeaderField: "HTTP-Referer")
+        request.setValue("https://github.com/tjd-dev/r-eto", forHTTPHeaderField: "HTTP-Referer")
         request.setValue("R. Eto", forHTTPHeaderField: "X-Title")
     }
 

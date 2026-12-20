@@ -110,8 +110,8 @@ extension ContentView {
 
     @ToolbarContentBuilder
     var sidebarToolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .principal) {
-            if isSelecting {
+        if isSelecting {
+            ToolbarItem(placement: .principal) {
                 // [T-ios-ipad-sidebar-title-offcentre] Same width claim as the
                 // idle title below — this label is LONGER ("Select Sessions"
                 // vs a short SOUL name) and shares the bar with Cancel and
@@ -121,7 +121,9 @@ extension ContentView {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .center)
-            } else {
+            }
+        } else if !etoGreetingIsHeader {
+            ToolbarItem(placement: .principal) {
                 // Centre the title over any network badges regardless of button widths.
                 NavBarCenteredTitle {
                     VStack(spacing: 1) {

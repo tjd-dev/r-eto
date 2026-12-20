@@ -1,5 +1,0 @@
-R. Eto 1.16 (3) for iOS
-This source snapshot includes the iOS and shared sources, build scripts and dependency pins. See FORK-NOTICE.md, LICENSE, THIRD_PARTY_LICENSES.md and BUILDING.md. Generated dependency binaries and signing material are excluded. The iSH submodule and its two required submodules are included at the revisions below. The release copy of deps/build_ish.sh checks for these files directly so an extracted archive works without Git metadata. The optional iSH Linux checkout is unused. Follow BUILDING.md for the iOS native dependencies. Resolve the packages pinned in the Xcode workspace and use scheme Minis, Release, CURRENT_PROJECT_VERSION=3. For a separate installation use your own signing team, bundle identifiers and service registrations. Apple's production App Attest requires a matching registered application.
-deps/ish 8a61cd5d3a6e226d6a56cfd556123b8658225f69
-deps/ish/deps/libapps b8cacae35e5b11d64bb736a053921c16ca7faf9e
-deps/ish/deps/libarchive fc6563f5130d8a7ee1fc27c0e55baef35119f26c

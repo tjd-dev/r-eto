@@ -29,37 +29,68 @@ struct EtoWalkiePull {
 /// the walkie itself would redraw the controls and timer on every mic buffer.
 @MainActor
 final class EtoWalkieMeter: ObservableObject {
-    static let count = 28
-    @Published private(set) var levels = Array(repeating: 0.0, count: count)
+    // Six tenths of a second, independent of the hardware rate and tap size.
+    static let count = 60
+    struct Peak: Equatable {
+        var high = 0.0
+        var low = 0.0
+        var magnitude: Double { max(high, -low) }
+    }
+    @Published private(set) var levels = Array(repeating: Peak(), count: count)
+    private var history = Array(repeating: Peak(), count: count)
+    private var cursor = 0
+    private var extrema = Peak()
+    private var frames = 0
     private var lastUpdate = -Double.infinity
 
     func reset() {
         lastUpdate = -.infinity
-        levels = Array(repeating: 0, count: Self.count)
+        frames = 0
+        cursor = 0
+        extrema = Peak()
+        history = Array(repeating: Peak(), count: Self.count)
+        levels = history
     }
 
-    func receive(_ data: Data, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
-        guard now - lastUpdate >= 1.0 / 30, data.count >= 4, data.count.isMultiple(of: 4) else { return }
-        lastUpdate = now
-        let rms = data.withUnsafeBytes { bytes -> Double in
-            let samples = bytes.bindMemory(to: Float.self)
-            var sum = 0.0
-            for sample in samples where sample.isFinite { sum += Double(sample) * Double(sample) }
-            return sqrt(sum / Double(samples.count))
+    // Gate room noise and compress loud peaks. Keep positive and negative
+    // excursions separate so the shape follows the actual voice.
+    private static func scale(_ peak: Double) -> Double {
+        min(1, log1p(max(0, peak - 0.004) * 24) / log1p(12))
+    }
+
+    func receive(_ data: Data, sampleRate: Double, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard (8000...192000).contains(sampleRate), !data.isEmpty, data.count.isMultiple(of: 4) else { return }
+        let window = Int((sampleRate / 100).rounded())
+        data.withUnsafeBytes { bytes in
+            for sample in bytes.bindMemory(to: Float.self) {
+                if sample.isFinite {
+                    extrema.high = max(extrema.high, Double(sample))
+                    extrema.low = min(extrema.low, Double(sample))
+                }
+                frames += 1
+                if frames >= window {
+                    history[cursor] = Peak(high: Self.scale(extrema.high), low: -Self.scale(-extrema.low))
+                    cursor = (cursor + 1) % Self.count
+                    frames = 0
+                    extrema = Peak()
+                }
+            }
         }
-        // Map the boosted tap's speech range (-52 to -12 dBFS) to the glow.
-        let level = min(1, max(0, (20 * log10(max(rms, 0.00001)) + 52) / 40))
-        let previous = levels[0]
-        let smoothed = previous + (level - previous) * (level > previous ? 0.74 : 0.32)
-        levels = [smoothed] + levels.dropLast()
+        // Throttle publication only. Even a plosive between frames survives.
+        guard now - lastUpdate >= 1.0 / 60 else { return }
+        lastUpdate = now
+        let next = Array(history[cursor...] + history[..<cursor])
+        if next != levels { levels = next }
     }
 }
 
 @MainActor
 final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
     static let replySpeechKey = "eto.walkie.spokenReplies"
+    static let defaultSpeakReplies = true
     static var replySpeech: TurnSpeechOverride {
-        UserDefaults.standard.bool(forKey: replySpeechKey) ? .on : .off
+        let enabled = UserDefaults.standard.object(forKey: replySpeechKey) as? Bool ?? defaultSpeakReplies
+        return enabled ? .on : .off
     }
 
     enum Phase: Equatable {
@@ -169,9 +200,9 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
         }
     }
 
-    func voiceActivityDidUpdate(pcmData: Data) {
+    func microphoneDidUpdate(pcmData: Data, sampleRate: Double) {
         guard listening else { return }
-        meter.receive(pcmData)
+        meter.receive(pcmData, sampleRate: sampleRate)
     }
 
     func voiceActivityDidEnd(audioData: Data, reason: SegmentEndReason) {

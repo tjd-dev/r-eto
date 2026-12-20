@@ -42,7 +42,7 @@ enum EtoBlobsTests {
         // The tap animation spreads and turns the colours inside a fixed sphere.
         for frame in 0...100 {
             let wave = pow(sin(.pi * Double(frame) / 100), 2)
-            let motion = EtoMotion(rate: 1, spread: 1 + 0.44 * wave, pulse: 0.04 + wave * 0.11, turn: 0.09)
+            let motion = EtoMotion.welcome(wave: wave)
             for blob in EtoBlob.all {
                 for phase in stride(from: 0.0, to: 40, by: 0.35) {
                     checkOrb(blob.path(phase: phase, motion: motion), motion: motion)

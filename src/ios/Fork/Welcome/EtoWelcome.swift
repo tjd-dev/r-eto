@@ -17,9 +17,8 @@ private struct WelcomeMark: View {
                 let t = min(1, elapsed / 1.25)
                 let wave = reduced ? 0 : pow(sin(.pi * t), 2)
                 let phase = reduced ? 0 : tick.date.timeIntervalSince(start) * 0.85
-                EtoBlobMark(phase: phase, motion: EtoMotion(
-                    rate: 1, spread: 1 + 0.44 * wave, pulse: 0.04 + wave * 0.11, turn: 0.09),
-                    rotation: reduced ? 0 : 2 * .pi * t * t * (3 - 2 * t))
+                EtoBlobMark(phase: phase, motion: .welcome(wave: wave),
+                            rotation: reduced ? 0 : 2 * .pi * t * t * (3 - 2 * t))
                     .scaleEffect(1 - 0.09 * wave)
             }
             .padding(12)
@@ -36,14 +35,25 @@ struct EtoWelcome: View {
     // Increase only when a new walkthrough must be completed by everyone.
     // The previous release's Boolean and chat history do not count.
     #if ETO_FRIENDS
-    static let requiredRevision = 5
+    static let requiredRevision = 6
     #else
     static let requiredRevision = 3
     #endif
 
     var revisiting = false
     let finish: () -> Void
-    private enum Step: Int { case welcome, cloud, profile, access }
+    private enum Step: CaseIterable {
+        case welcome, cloud, profile, claude, access
+    }
+
+    private var steps: [Step] {
+        #if ETO_FRIENDS
+        if EtoFriends.supported { return Step.allCases }
+        #endif
+        return Step.allCases.filter { $0 != .claude }
+    }
+
+    private var stepIndex: Int { steps.firstIndex(of: step) ?? 0 }
     @State private var step: Step = .welcome
     @StateObject private var setup = EtoSetupOptions()
     @State private var draft = EtoProfile(.default)
@@ -51,7 +61,7 @@ struct EtoWelcome: View {
     @State private var saveFailed = false
     @State private var restore = false
     #if ETO_FRIENDS
-    @State private var friends = UserDefaults.standard.object(forKey: EtoFriends.consent) as? Bool ?? true
+    @State private var friends = false
     #endif
     @ObservedObject private var providers = ProviderConfigStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -73,13 +83,13 @@ struct EtoWelcome: View {
             .toolbar {
                 if step != .welcome {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button { go(Step(rawValue: step.rawValue - 1) ?? .welcome) } label: {
+                        Button { go(steps[max(0, stepIndex - 1)]) } label: {
                             Label("Back", systemImage: "chevron.backward")
                         }
                         .disabled(setup.applying)
                     }
                     ToolbarItem(placement: .principal) {
-                        ProgressView(value: Double(step.rawValue + 1), total: 4)
+                        ProgressView(value: Double(stepIndex + 1), total: Double(steps.count))
                             .frame(maxWidth: 92).accessibilityLabel("Setup progress")
                     }
                 }
@@ -132,22 +142,21 @@ struct EtoWelcome: View {
                         EtoBlobSprite(activity: editing ? .listening : .idle).frame(width: 88, height: 88)
                         heading("Make it yours", "Choose a name and how you’d like your assistant to sound.")
                         profile
+                    case .claude:
+                        Image(systemName: "bubble.left.and.bubble.right.fill")
+                            .font(.system(size: 52)).foregroundStyle(.tint).accessibilityHidden(true)
+                        heading("Powered by Claude", "Claude writes every reply during this beta. No account or API key needed.")
+                        Text("By continuing, you allow R. Eto to send your messages, chat history, attachments and tool results directly to Anthropic. You can change this anytime in Settings.")
+                            .font(.body).foregroundStyle(.secondary).lineSpacing(2)
+                            .multilineTextAlignment(.center)
+                        NavigationLink("Privacy Policy") { EtoPrivacyView() }
+                            .frame(minHeight: 44)
                     case .access:
                         Image(systemName: "hand.raised.fill")
                             .font(.system(size: 48)).foregroundStyle(.tint).accessibilityHidden(true)
                         heading("Choose what to share", "Connect only what you want \(draft.displayName) to use. You can skip any or all of these.")
-                        #if ETO_FRIENDS
-                        if EtoFriends.supported {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Toggle("Use Claude Sonnet 5", isOn: $friends)
-                                Text("When you use Claude, R. Eto sends your messages, chat history, attachments and tool results directly to Anthropic. Apple verifies this installation. No account or API key is needed. Turn this off to use your own provider.")
-                                    .font(.footnote).foregroundStyle(.secondary)
-                                NavigationLink("Privacy Policy") { EtoPrivacyView() }
-                            }
-                        }
-                        #endif
                         EtoAccessChoices()
-                        Text("When you ask for help, relevant details may be sent to your selected AI provider. Manage app connections in R. Eto Settings and device permissions in iOS Settings.")
+                        Text("Your AI provider may receive relevant details when you ask for help. Manage app connections in R. Eto Settings and device permissions in iOS Settings.")
                             .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     Spacer(minLength: 0)
@@ -231,7 +240,12 @@ struct EtoWelcome: View {
                 case .welcome: go(.cloud)
                 case .cloud:
                     if setup.review { showProfile() } else { applySetup() }
-                case .profile: go(.access)
+                case .profile: go(steps[stepIndex + 1])
+                case .claude:
+                    #if ETO_FRIENDS
+                    friends = true
+                    #endif
+                    go(.access)
                 case .access: save()
                 }
             } label: {
@@ -243,6 +257,15 @@ struct EtoWelcome: View {
             }
             .buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
             .disabled(setup.applying)
+            #if ETO_FRIENDS
+            if step == .claude {
+                Button("Use My Own Provider") {
+                    friends = false
+                    go(.access)
+                }
+                .frame(minHeight: 44)
+            }
+            #endif
             if step == .welcome && !revisiting {
                 Button("Restore from Backup") { restore = true }
                     .font(.subheadline).frame(minHeight: 44)
@@ -254,7 +277,6 @@ struct EtoWelcome: View {
     private var actionTitle: LocalizedStringKey {
         #if ETO_FRIENDS
         if step == .access {
-            if friends && EtoFriends.supported && !EtoFriends.enabled { return "Agree & Use Claude" }
             if revisiting { return "Done" }
             let usingFriends = friends && EtoFriends.supported
             let otherGroups = providers.modelGroups.contains { $0.id != EtoFriends.group }
@@ -269,7 +291,7 @@ struct EtoWelcome: View {
             else if setup.review && setup.backup && !setup.backupReady { "Continue Without Backup" }
             else if setup.review { "Continue" }
             else { "Apply Choices" }
-        case .profile: "Continue"
+        case .profile, .claude: "Continue"
         case .access: revisiting ? "Done" : (providers.modelGroups.isEmpty && !EtoBundledKey.isPending ? "Continue to Model Setup" : "Start Chatting")
         }
     }
@@ -303,6 +325,9 @@ struct EtoWelcome: View {
     private func complete() {
         #if ETO_FRIENDS
         EtoFriends.configure(providers, enabled: friends)
+        if friends && EtoFriends.enabled && providers.defaultPrimaryGroupId != EtoFriends.group {
+            providers.defaultPrimaryGroupId = EtoFriends.group
+        }
         #endif
         if setup.backup && setup.backupReady { EtoSetupBackup.start() }
         finish()

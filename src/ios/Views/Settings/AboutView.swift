@@ -130,6 +130,9 @@ struct AboutView: View {
             }
 
             Section {
+                Link(destination: ForkIdentity.sourceURL) {
+                    Label("R. Eto Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
                 Link(destination: URL(string: "https://github.com/OpenMinis/OpenMinis")!) {
                     Label("Original OpenMinis Project", systemImage: "chevron.left.forwardslash.chevron.right")
                 }

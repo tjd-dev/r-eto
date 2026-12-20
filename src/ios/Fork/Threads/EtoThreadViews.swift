@@ -7,6 +7,7 @@ struct EtoThreadMenu: View {
     let canEdit: Bool
     let compact: Bool
     var sprite: EtoConversationSprite? = nil
+    var spriteSize: CGFloat = 46
     let edit: () -> Void
     @ObservedObject private var main = EtoMainChat.shared
     @ObservedObject private var activity = SessionActivityTracker.shared
@@ -38,7 +39,7 @@ struct EtoThreadMenu: View {
             }
         } label: {
             if let sprite {
-                sprite.frame(width: 46, height: 46).padding(7).contentShape(Circle())
+                sprite.frame(width: spriteSize, height: spriteSize).padding(7).contentShape(Circle())
             } else {
                 HStack(spacing: 5) {
                     Text(verbatim: title).lineLimit(1)
@@ -67,6 +68,11 @@ struct EtoMainChatRow: View {
     let selected: Bool
     let snippet: String?
     let searching: Bool
+    let isHeader: Bool
+    let syncEnabled: Bool
+
+    @ObservedObject private var sync = ICloudSyncActivity.shared
+    @State private var showSync = false
 
     @ObservedObject private var main = EtoMainChat.shared
     @ObservedObject private var activity = SessionActivityTracker.shared
@@ -83,41 +89,33 @@ struct EtoMainChatRow: View {
         VStack(spacing: 4) {
             TimelineView(.periodic(from: .now, by: 60)) { tick in
                 let greeting = greeting(at: tick.date)
+                let detail = subtitle(locked: locked, active: active, running: running)
                 Button { EtoThreads.open(main.openId) } label: {
-                    HStack(spacing: 12) {
-                        EtoBlobSprite(activity: running ? .working : .idle)
-                            .frame(width: 62, height: 62)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(greeting.title).font(.title3.bold())
-                            subtitle(locked: locked, active: active, running: running)
-                                .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                        }
-                        Spacer(minLength: 0)
-                        if unread {
-                            Circle().fill(Color.accentColor).frame(width: 9, height: 9)
-                        }
-                        Image(systemName: "chevron.forward").font(.caption.bold())
-                            .foregroundStyle(selected ? Color.accentColor : .secondary).accessibilityHidden(true)
-                    }
-                    .padding(16)
-                    .background {
-                        EtoGreetingGlow(leading: greeting.leading, trailing: greeting.trailing)
-                            .padding(.horizontal, -14)
-                    }
-                    .contentShape(Rectangle())
+                    EtoGreetingLabel(title: greeting.title, subtitle: detail, leading: greeting.leading,
+                                     trailing: greeting.trailing, isHeader: isHeader, running: running,
+                                     selected: selected, unread: unread, syncing: showSync)
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text(verbatim: name) + Text(", ") + Text(greeting.title))
-                .accessibilityValue(subtitle(locked: locked, active: active, running: running) + Text(unread ? " · Unread" : ""))
+                .accessibilityValue(detail + (unread ? Text(", ") + Text("Unread") : Text(""))
+                    + (showSync ? Text(", ") + Text("iCloud Sync") + Text(", ") + Text("Syncing...") : Text("")))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
+            if isHeader { NetworkStatusBadges() }
             if !locked && !searching {
                 EtoTodoPreview(work: work)
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .task(id: syncEnabled && sync.isActive) {
+            // Avoid flashing the glow for brief checks with no changes.
+            let busy = syncEnabled && sync.isActive
+            if busy { try? await Task.sleep(nanoseconds: 300_000_000) }
+            guard !Task.isCancelled else { return }
+            showSync = busy
+        }
         .task(id: locked ? nil : main.sessionId) {
             guard !locked, let id = main.sessionId else { return }
             let store = SubAgentTerminationStore.shared
@@ -145,10 +143,53 @@ struct EtoMainChatRow: View {
     }
 }
 
+private struct EtoGreetingLabel: View {
+    let title: LocalizedStringKey
+    let subtitle: Text
+    let leading, trailing: EtoPaint
+    let isHeader, running, selected, unread, syncing: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            EtoBlobSprite(activity: running ? .working : .idle)
+                .frame(width: 62, height: 62)
+                .padding(.trailing, 4)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.title3.bold())
+                subtitle.font(.subheadline).foregroundStyle(.primary.opacity(0.78)).lineLimit(2)
+            }
+            .padding(.top, isHeader ? 10 : 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // Share one column so syncing never reflows the greeting.
+            VStack(spacing: 6) {
+                if unread {
+                    Circle().fill(Color.accentColor).frame(width: 9, height: 9)
+                }
+                if syncing {
+                    Image(systemName: "arrow.triangle.2.circlepath.icloud")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 20)
+            .accessibilityHidden(true)
+            Image(systemName: "chevron.forward").font(.caption.bold())
+                .foregroundStyle(selected ? Color.accentColor : .secondary).accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, isHeader ? 28 : 16)
+        .background {
+            EtoGreetingGlow(leading: leading, trailing: trailing, isHeader: isHeader, syncing: syncing)
+                .padding(.horizontal, -14)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
 /// Keep the animation local so the greeting and task rows only update when their data changes.
 private struct EtoGreetingGlow: View {
-    let leading: EtoPaint
-    let trailing: EtoPaint
+    let leading, trailing: EtoPaint
+    let isHeader, syncing: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var opaque
@@ -159,15 +200,25 @@ private struct EtoGreetingGlow: View {
             let still = reduceMotion || scene != .active
             TimelineView(.animation(minimumInterval: 1 / 24, paused: still)) { tick in
                 let phase = still ? 0 : tick.date.timeIntervalSinceReferenceDate * 0.45
-                // Offset the two paths so the colours meet, then drift apart.
-                let first = UnitPoint(x: 0.34 + 0.27 * sin(phase), y: 0.5 + 0.25 * cos(phase))
-                let second = UnitPoint(x: 0.70 + 0.25 * cos(phase), y: 0.5 - 0.22 * sin(phase))
+                // On the vertical bar keep the brightest light behind the orb.
+                let first = isHeader
+                    ? UnitPoint(x: 0.19 + 0.06 * sin(phase), y: 0.46 + 0.08 * cos(phase))
+                    : UnitPoint(x: 0.34 + 0.27 * sin(phase), y: 0.5 + 0.25 * cos(phase))
+                let second = isHeader
+                    ? UnitPoint(x: 0.44 + 0.10 * cos(phase), y: 0.5 - 0.12 * sin(phase))
+                    : UnitPoint(x: 0.70 + 0.25 * cos(phase), y: 0.5 - 0.22 * sin(phase))
                 ZStack {
                     RadialGradient(colors: [EtoPalette.color(leading).opacity(0.38), .clear],
                                    center: first, startRadius: 0, endRadius: 152 + 22 * cos(phase))
                     RadialGradient(colors: [EtoPalette.color(trailing).opacity(0.28), .clear],
                                    center: second, startRadius: 0, endRadius: 148 + 20 * sin(phase))
+                    if syncing {
+                        RadialGradient(colors: [.cyan.opacity(0.42), .blue.opacity(0.30), .clear],
+                                       center: UnitPoint(x: 0.48 + 0.32 * sin(phase * 4), y: 0.55),
+                                       startRadius: 0, endRadius: 168)
+                    }
                 }
+                .animation(still ? nil : .easeInOut(duration: 0.35), value: syncing)
                 .mask(LinearGradient(colors: [.clear, .black, .black, .clear],
                                      startPoint: .top, endPoint: .bottom))
                 .blur(radius: 10)
@@ -211,17 +262,24 @@ extension ContentView {
             && EtoMainChat.shared.sessionId == nil && sessions.isEmpty
     }
 
-    /// [fork-threads] First row of the list in both layouts; erased, so the
-    /// list's type does not grow. Hidden while selecting, during setup, and
-    /// when a search does not match the main chat.
+    private var etoShowsMainRow: Bool {
+        guard !isSelecting, !etoShowsOnboarding else { return false }
+        guard let ids = searchMatchedIds else { return true }
+        return EtoMainChat.shared.sessionId.map(ids.contains) ?? false
+    }
+
+    /// In the vertical bar layout the greeting takes the place of the principal title.
+    var etoGreetingIsHeader: Bool { homeUsesVerticalBar && etoShowsMainRow }
+
+    /// [fork-threads] First row of the list in both layouts.
     func etoMainRow() -> AnyView {
+        guard etoShowsMainRow else { return AnyView(EmptyView()) }
         let main = EtoMainChat.shared
-        let matched = searchMatchedIds.map { ids in main.sessionId.map(ids.contains) ?? false } ?? true
-        guard !isSelecting, !etoShowsOnboarding, matched else { return AnyView(EmptyView()) }
         let selected = isWideLayout && (main.isMain(selectedSessionId) || (main.sessionId.map(isSessionHighlighted) ?? false))
         let snippet = isSearching ? main.sessionId.flatMap { searchMatchSnippets[$0] } : nil
         return AnyView(
-            EtoMainChatRow(name: soulName, selected: selected, snippet: snippet, searching: isSearching)
+            EtoMainChatRow(name: soulName, selected: selected, snippet: snippet, searching: isSearching,
+                           isHeader: homeUsesVerticalBar, syncEnabled: iCloudSyncEnabled)
                 .listRowInsets(EdgeInsets())
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)

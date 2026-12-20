@@ -63,7 +63,7 @@ struct EtoSpeechSettings: View {
     @ObservedObject private var selection = VoiceSelectionStore.shared
     @ObservedObject private var output = VoiceOutputState.shared
     @ObservedObject private var mode = VoiceModePreference.shared
-    @AppStorage(EtoWalkie.replySpeechKey) private var walkieReplies = false
+    @AppStorage(EtoWalkie.replySpeechKey) private var walkieReplies = EtoWalkie.defaultSpeakReplies
     @AppStorage(EtoVoiceProvider.voiceKey) private var voice = "alba"
     @State private var confirmRemoval = false
     @State private var preview: Task<Void, Never>?
@@ -134,10 +134,10 @@ struct EtoSpeechSettings: View {
                 Toggle("Speak Walkie-Talkie Replies", isOn: $walkieReplies)
                     .onChange(of: walkieReplies) { _, enabled in
                         if enabled { output.isMuted = false }
-                        else { output.disable() }
+                        else { output.stop() }
                     }
             } footer: {
-                Text("Hold the microphone or pull down to talk. Typed messages and regular dictation stay silent.")
+                Text("Open Walkie-Talkie at the top of a chat, then hold the microphone to talk. Typed messages and regular dictation stay silent.")
             }
 
             if download.installed {

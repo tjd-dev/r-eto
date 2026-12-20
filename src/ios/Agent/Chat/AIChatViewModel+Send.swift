@@ -108,7 +108,7 @@ extension AIChatViewModel {
         // send with no voice session records "text". Attachment-only sends say
         // nothing about typing. (text is also written eagerly on switch-to-text
         // in the composer; saveInputModePreference no-ops when unchanged.)
-        if !text.isEmpty {
+        if !text.isEmpty && !turnFromWalkie {
             SpeechRecognitionManager.saveInputModePreference(voiceUsedInComposition ? "voice" : "text")
         }
         SendPerf.step("resetTTS+inputMode")
@@ -151,6 +151,7 @@ extension AIChatViewModel {
                     pendingSendText = text
                     pendingSendAttachments = pendingAttachments
                     pendingSendIsFromComposer = usingComposer
+                    pendingSendFromWalkie = turnFromWalkie
                     if usingComposer { inputText = ""; attachments = [] }
                     SendPerf.setOutcome("autoCompact")
                     compactAndSend()
@@ -159,6 +160,7 @@ extension AIChatViewModel {
                 pendingSendText = text
                 pendingSendAttachments = pendingAttachments
                 pendingSendIsFromComposer = usingComposer
+                pendingSendFromWalkie = turnFromWalkie
                 if usingComposer { inputText = ""; attachments = [] }
                 showCompactBeforeSendPrompt = true
                 logger.info("[Context] Near capacity — prompting user to compact before send")
@@ -177,6 +179,7 @@ extension AIChatViewModel {
                 pendingSendText = text
                 pendingSendAttachments = pendingAttachments
                 pendingSendIsFromComposer = usingComposer
+                pendingSendFromWalkie = turnFromWalkie
                 if usingComposer { inputText = ""; attachments = [] }
                 showContextExhaustedPrompt = true
                 logger.info("[Context] Exhausted — prompting user to start new session or clear chat")

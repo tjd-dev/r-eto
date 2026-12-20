@@ -2,7 +2,7 @@
 
 Tim Dolan modified the [OpenMinis iOS project](https://github.com/OpenMinis/OpenMinis) for R. Eto. This notice covers changes through December 20, 2026.
 
-Changes include the R. Eto identity, setup and permission choices, chat navigation, browser controls, optional on-device voice, provider configuration and direct support. Supported beta builds use Apple App Attest to connect directly to Anthropic for Claude. Features vary by build.
+Changes include the R. Eto identity, setup and permission choices, chat navigation, browser controls, optional on-device voice, provider configuration and direct support. Supported beta builds use Apple App Attest to connect directly to Anthropic for Claude. Build 4 updates the chat composer, adds a Walkie-Talkie panel with a live waveform and spoken replies, and explains Claude data handling during setup. Features vary by build.
 
 R. Eto is an independent adaptation. OpenMinis and its contributors retain their rights in the original work. The modified app is distributed under the [GNU General Public License, version 3](LICENSE), without warranty to the extent permitted by law. Other components retain their respective licenses.
 

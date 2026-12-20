@@ -59,37 +59,6 @@ extension AIChatView {
         }
     }
 
-    // A tap goes back one level (or reveals the split list). Long press
-    // gives the main chat its recent threads and keeps title editing handy.
-    @ViewBuilder private var etoBackButton: some View {
-        if !etoBrowserBesideChat { composerBackButton }
-    }
-
-    private var composerBackButton: some View {
-        let wide = etoBrowser?.isWide == true
-        let main = EtoMainChat.shared.isMain(vm.sessionId ?? draftId)
-        return Button { [composerActions] in composerActions.send(.back) } label: {
-            Image(systemName: wide ? "sidebar.leading" : "chevron.backward")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(ChatColors.secondaryText)
-                .frame(width: 34, height: 34)
-                .background(inlineComposer ? Color.clear : ChatColors.inputIconBg, in: Circle())
-                .contentShape(.interaction, Circle().inset(by: -5))
-        }
-        .accessibilityLabel(wide ? Text("Toggle Sidebar") : Text("Back"))
-        .contextMenu {
-            if main {
-                EtoThreadMenu(title: AppLocalized("Threads"), canEdit: titlePillSession != nil, compact: true) {
-                    [composerActions] in composerActions.send(.editTitle)
-                }
-            } else if titlePillSession != nil {
-                Button { [composerActions] in composerActions.send(.editTitle) } label: {
-                    Label("Edit Session", systemImage: "pencil")
-                }
-            }
-        }
-    }
-
     private var etoShowsSecondaryButton: Bool {
         guard etoComposerNavigation else { return true }
         // The browser stays in More even when the shortcut won't fit.
@@ -100,7 +69,7 @@ extension AIChatView {
     private var etoChatTools: some View {
         if etoShowsSecondaryButton && showTechnicalDetails {
             slashMenuButton
-        } else if etoShowsSecondaryButton && !showsStackedOptions && !etoBrowserBesideChat {
+        } else if etoShowsSecondaryButton && !etoBrowserBesideChat && !etoComposerNavigation {
             Button { [composerActions] in _ = composerActions.send(.menu(.openBrowser)) } label: {
                 Image(systemName: "globe")
                     .font(.system(size: 18, weight: .medium))
@@ -132,64 +101,13 @@ extension AIChatView {
             && !(hasInjectedShareContent && hasMovableShareContent)
     }
 
-    private var showsStackedOptions: Bool {
-        !voiceInputActive && vm.editingMessageIndex == nil && !showTechnicalDetails
-            && inputBottomRowWidth >= (etoComposerNavigation ? 310 : 240)
-    }
-
-    private var modelOptions: some View {
-        let state = etoModeMenuState
-        let actions = composerActions
-        return Menu {
-            if state.thinking != nil {
-                Picker("Reasoning", selection: Binding(
-                    get: { [vm] in vm.currentThinkingLevel },
-                    set: { [vm] in vm.setThinkingLevel($0) }
-                )) {
-                    ForEach([ThinkingLevel.off] + vm.availableThinkingLevels, id: \.self) { level in
-                        Text(level.displayName).tag(level)
-                    }
-                }
-                .pickerStyle(.menu)
-            }
-            Section("Mode") {
-                ForEach(state.modes, id: \.self) { mode in
-                    Button { _ = actions.send(.menu(.setMode(mode))) } label: {
-                        Label(mode.title, systemImage: mode == state.current ? "checkmark" : mode.symbol)
-                    }
-                }
-                Button { _ = actions.send(.menu(.moreModels)) } label: {
-                    Label("More Models…", systemImage: "ellipsis.circle")
-                }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                EtoBlobMark().frame(width: 22, height: 22)
-                Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
-            }
-            .foregroundStyle(.primary)
-            .frame(width: inlineComposer ? inlineControlWidth : 48, height: 44)
-            .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Model and Reasoning")
-        .accessibilityValue(Text(verbatim: [state.subtitle, state.thinking].compactMap { $0 }.joined(separator: ", ")))
-    }
-
-    private var inlineControlWidth: CGFloat {
-        guard etoComposerNavigation else { return 44 }
-        // Reserve space for typing alongside Back and More on narrower phones.
-        return min(44, max(36, floor((composerWidth - 112) / 6)))
-    }
-
     var inlineInputRow: AnyView {
-        let side = inlineControlWidth
+        let side: CGFloat = 44
         return AnyView(HStack(spacing: 0) {
-            if etoComposerNavigation && !etoBrowserBesideChat { etoBackButton.frame(width: side) }
             attachmentMenuButton.frame(width: side, height: 44)
             inputFieldOrWaveform.frame(maxWidth: .infinity)
-            modelOptions
             if etoComposerNavigation { trailingMenuButton.frame(width: side, height: 44) }
-            micButtonContainer.frame(width: side)
+            if !showWalkie { micButtonContainer.frame(width: side) }
             sendButton.frame(width: side)
         }
         .frame(minHeight: EtoBottomBar.height)
@@ -204,7 +122,6 @@ extension AIChatView {
         // Keep the voice controls within narrow windows.
         let tight = etoComposerNavigation && voiceInputActive && inputBottomRowWidth < 310
         let row = HStack(spacing: tight ? 6 : 12) {
-            if etoComposerNavigation { etoBackButton }
             attachmentMenuButton
             etoChatTools
             if vm.editingMessageIndex != nil { editExitButton }
@@ -222,8 +139,7 @@ extension AIChatView {
                     // Read right after the text field, before + and /.
                     .accessibilitySortPriority(Self.landingStripSortPriority)
                 }
-            if showsStackedOptions { modelOptions }
-            micButtonContainer
+            if !showWalkie || voiceInputActive { micButtonContainer }
             sendButton
         }
         // [FEAT-261108-05] The hidden window anchor for this chat's browser

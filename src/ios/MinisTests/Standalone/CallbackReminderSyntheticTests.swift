@@ -33,6 +33,11 @@ guard let r0 = pp.range(of: "    static func historyAppendingRequestReminder("),
 }
 let helper = String(pp[r0.lowerBound..<r1.upperBound])
 
+guard let w0 = pp.range(of: "    func messagesForReply("),
+      let w1 = pp.range(of: "\n    }\n", range: w0.upperBound..<pp.endIndex) else {
+    print("Missing walkie request helper"); exit(1)
+}
+let walkieHelper = String(pp[w0.lowerBound..<w1.upperBound])
 let harness = """
 import Foundation
 struct ReasoningEcho {}
@@ -52,7 +57,9 @@ struct AgentMessage {
     var reasoningEcho: ReasoningEcho?
     var dbMessageId: String? = nil
 }
-enum H {
+struct H {
+    var turnFromWalkie: Bool
+\(walkieHelper)
 \(helper)
 }
 func describe(_ h: [AgentMessage]) -> String {
@@ -72,6 +79,10 @@ let u = AgentMessage(role: .user, parts: [.text("hi")])
 let a = AgentMessage(role: .assistant, parts: [.text("working"), .toolUse(id: "1", name: "x", input: [:])])
 let tr = AgentMessage(role: .user, parts: [.toolResult(id: "1", name: "x", content: "out", isError: false)])
 let img = AgentMessage(role: .user, parts: [.imageData(data: Data(), mimeType: "image/png")])
+let radio = H(turnFromWalkie: true)
+print("walkie=" + describe(radio.messagesForReply([u])))
+print("walkieTool=" + describe(radio.messagesForReply([u, a, tr])))
+print("typed=" + describe(H(turnFromWalkie: false).messagesForReply([u])))
 print("toolResultTail=" + describe(H.historyAppendingRequestReminder(R, to: [u, a, tr])))
 print("userTextTail=" + describe(H.historyAppendingRequestReminder(R, to: [u])))
 print("assistantTail=" + describe(H.historyAppendingRequestReminder(R, to: [u, a])))
@@ -95,6 +106,17 @@ for line in run(exe, []).1.split(separator: "\n") {
     if p.count == 2 { o[p[0]] = p[1] }
 }
 func r(_ k: String) -> String { o[k] ?? "<missing>" }
+check("walkie requests brief answers on the first and subsequent tool rounds",
+      r("walkie").contains("Walkie-Talkie mode") && r("walkie").contains("one or two short")
+        && r("walkieTool").contains("Walkie-Talkie mode"))
+check("a typed request retains the unmodified prompt", r("typed") == "user[text:hi]")
+let routes = source("Agent/Chat/AIChatViewModel+Fallback.swift")
+check("first request and automatic retry both apply the mode to their own copy",
+      routes.contains("messages: messagesForReply(requestMessages)") && routes.contains("messages: messagesForReply(messages)"))
+check("walkie style is scoped to immediate and pure walkie batches, independently of mute",
+      pp.contains("turnFromWalkie = true") && pp.contains("if !isProcessing { turnFromWalkie = false }")
+        && pp.contains("turnFromWalkie = delivered.allSatisfy(\\.fromWalkie)")
+        && source("Agent/Chat/AIChatViewModel.swift").contains("turnSpeechOverride = .auto\n                turnFromWalkie = false"))
 check("tool-result tail: appended inside the result, no new message (unchanged)",
       r("toolResultTail") == "user[text:hi] assistant[text:working,toolUse] user[result:out//REM]", r("toolResultTail"))
 check("user text tail: appended to the text (unchanged)", r("userTextTail") == "user[text:hi//REM]", r("userTextTail"))

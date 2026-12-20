@@ -261,6 +261,7 @@ extension AIChatViewModel {
             pendingSendText = nil
             pendingSendAttachments = []
             pendingSendIsFromComposer = false
+            pendingSendFromWalkie = false
         }
 
         let loadStart = CFAbsoluteTimeGetCurrent()

@@ -13,11 +13,11 @@ enum ForkIdentity {
     /// are installed. `minis://` keeps working in-process.
     static let urlScheme = "eto"
     /// Where this build's Corresponding Source is published (GPLv3 §6).
-    static let sourceURL = URL(string: "https://github.com/tjd-dev/minions")!
+    static let sourceURL = URL(string: "https://github.com/tjd-dev/r-eto")!
     /// The fork's modification notice (GPLv3 §5(a)).
-    static let noticeURL = URL(string: "https://github.com/tjd-dev/minions/blob/HEAD/FORK-NOTICE.md")!
+    static let noticeURL = URL(string: "https://github.com/tjd-dev/r-eto/blob/HEAD/FORK-NOTICE.md")!
     /// Where bug reports for this build go.
-    static let issuesURL = URL(string: "https://github.com/tjd-dev/minions/issues")!
+    static let issuesURL = URL(string: "https://github.com/tjd-dev/r-eto/issues")!
     /// Contact for feedback, reports, and privacy requests.
     static let supportEmail = "support@tjd.dev"
     /// Public policy URL for builds with a hosted policy.

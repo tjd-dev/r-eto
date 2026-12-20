@@ -48,14 +48,7 @@ extension AIChatView {
                 // A standalone spoken turn must never consume a draft, attachments
                 // or an edit, or interpret speech as a local slash command.
                 vm.forceScrollToBottom.send()
-                if vm.isProcessing {
-                    vm.enqueuePrompt(overrideText: text, fromWalkie: true)
-                } else {
-                    let previous = vm.voiceUsedInComposition
-                    vm.voiceUsedInComposition = true
-                    vm.send(overrideText: text, speech: EtoWalkie.replySpeech)
-                    vm.voiceUsedInComposition = previous
-                }
+                vm.sendWalkieMessage(text)
                 return true
             case .send: performSend(); return true
             case .enqueue: performEnqueue(); return true
@@ -126,6 +119,11 @@ extension AIChatView {
             // before its modifier chain so each opaque step copies a pointer,
             // not the whole composer (30 dynamic stack buffers in this closure).
             AnyView(VStack(spacing: 5) {
+                if showWalkie {
+                    EtoWalkiePanel(walkie: walkie, actions: composerActions,
+                                   available: etoCanTalk, hasDraft: hasWalkieDraft)
+                        .accessibilityAction(.escape) { showWalkie = false }
+                }
                 // [T-paste-placeholder] Stashed long pastes referenced by the
                 // draft. Removal also strips the literal from the input text.
                 if !vm.pastedTexts.isEmpty {
@@ -176,7 +174,7 @@ extension AIChatView {
                 }
             })
             .contentShape(RoundedRectangle(cornerRadius: 20))
-            .onTapGesture { inputFocused = true }
+            .onTapGesture { if !showWalkie { inputFocused = true } }
             .onReceive(speechManager.$recognizedText) { text in
                 guard speechManager.state == .recording || !text.isEmpty else { return }
                 // Append only the new delta to preserve existing input text

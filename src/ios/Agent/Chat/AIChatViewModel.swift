@@ -915,6 +915,7 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
                 // [T-shortcut-speech-mode] Same rule for the read-aloud choice;
                 // also forget choices of prompts withdrawn from the queue.
                 turnSpeechOverride = .auto
+                turnFromWalkie = false
                 if !queuedSpeechOverrides.isEmpty {
                     let live = Set(promptQueue.map(\.id))
                     queuedSpeechOverrides = queuedSpeechOverrides.filter { live.contains($0.key) }
@@ -1350,6 +1351,7 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     /// pour a job's prompt into the user's draft — it restores only their own
     /// text.
     var pendingSendIsFromComposer = false
+    var pendingSendFromWalkie = false
     /// When true, skip the needsCompactBeforeSend check (used after compactAndSend to avoid loop).
     var skipCompactCheck = false
     /// When false, memory_write tool calls are skipped (returns "Memory disabled") in this session.
@@ -1776,6 +1778,8 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
     /// or is taken off the queue, reset to `.auto` on every isProcessing → false
     /// transition, so the next turn follows Read Replies again.
     var turnSpeechOverride: TurnSpeechOverride = .auto
+    // Spoken style also applies to a muted Walkie-Talkie reply.
+    var turnFromWalkie = false
     /// [T-shortcut-speech-mode] Choices of prompts still waiting in
     /// `promptQueue`, by prompt id. Absent = `.auto`. Applied when the prompt is
     /// delivered (`removeQueueTake`), not when it is queued, so a queued "off"

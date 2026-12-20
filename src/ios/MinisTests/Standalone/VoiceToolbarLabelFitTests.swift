@@ -27,8 +27,7 @@ check("composer sources available", !src.isEmpty)
 check("no read replies capsule in dictation", !src.contains("readAloudToolbarToggle"))
 check("no global speech toggle in either chat menu", !src.contains("Speak Responses"))
 check("voice controls remain available", src.contains("micButtonContainer") && src.contains("sendButton"))
-check("walkie sends and queued messages both carry the spoken reply choice",
-      src.contains("vm.send(overrideText: text, speech: EtoWalkie.replySpeech)")
-      && src.contains("vm.enqueuePrompt(overrideText: text, fromWalkie: true)"))
+check("the composer routes standalone speech through walkie delivery",
+      src.contains("vm.sendWalkieMessage(text)"))
 check("row width observation remains", src.contains("inputBottomRowWidth = w"))
 exit(failures == 0 ? 0 : 1)

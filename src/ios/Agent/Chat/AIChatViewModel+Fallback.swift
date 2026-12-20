@@ -140,7 +140,7 @@ extension AIChatViewModel {
                 let stream = try await StreamTraceRecorder.$current.withValue(trace) {
                     do {
                         return try await currentProvider.streamAgentMessage(
-                            messages: messages,
+                            messages: messagesForReply(messages),
                             systemPrompt: systemPrompt,
                             tools: tools,
                             maxTokens: maxTokens,
@@ -402,7 +402,7 @@ extension AIChatViewModel {
                 let stream = try await StreamTraceRecorder.$current.withValue(trace) {
                     do {
                         return try await currentProvider.streamAgentMessage(
-                            messages: requestMessages,
+                            messages: messagesForReply(requestMessages),
                             systemPrompt: currentSystemPrompt,
                             tools: tools,
                             maxTokens: maxTok,

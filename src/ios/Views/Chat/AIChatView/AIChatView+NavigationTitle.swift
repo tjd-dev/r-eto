@@ -183,7 +183,7 @@ extension AIChatView {
         let title = main ? soulName : (sessionTitle ?? soulName)
         return VStack(spacing: legacyLayout ? -3 : -2) {
             HStack(spacing: 5) {
-                if !titleIsVisuallyLocked {
+                if !vm.messages.isEmpty {
                     let size: CGFloat = problem == nil ? 36 : 24
                     EtoConversationSprite(vm: vm, voice: voiceVM)
                         .frame(width: size, height: size)

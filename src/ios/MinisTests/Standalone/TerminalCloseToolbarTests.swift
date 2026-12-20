@@ -13,7 +13,7 @@
 // Two parts are pinned here:
 //   1. the terminal cover's onDismiss bumps an epoch that is part of
 //      ChatToolbarKey, so the toolbar is registered once more after it closes;
-//   2. regular chats keep navigation in the composer, while vertical bars
+//   2. regular chats keep Back in the header and More in the composer. Vertical bars
 //      and chats without an available composer still have system navigation.
 // Part [2] compiles a copy of the key's equality to show the bump really
 // breaks the equatable gate exactly once per close.
@@ -41,6 +41,22 @@ let chat = source("Views/Chat/AIChatView/AIChatView.swift")
 let navTitle = source("Views/Chat/AIChatView/AIChatView+NavigationTitle.swift")
 
 print("[1] wiring")
+check("chat opening defers navigation, presentations, surface and both composer configurations",
+      chat.contains("ChatRenderLayer { AnyView(chatWithPresentations) }")
+        && chat.contains("ChatRenderLayer { AnyView(chatWithNavigation) }")
+        && chat.contains("ChatRenderLayer { chatSurface }")
+        && chat.components(separatedBy: "ChatRenderLayer { AnyView(inputBar) }").count == 3)
+let inputBar = source("Views/Chat/AIChatView/AIChatView+InputBar.swift")
+let panel = source("Fork/Voice/EtoWalkieGesture.swift")
+check("walkie lives in the measured composer and leaves the transcript and draft interactive",
+      inputBar.contains("EtoWalkiePanel(walkie: walkie")
+        && !chat.contains(".opacity(showWalkie ? 0 : 1)")
+        && !chat.contains(".accessibilityHidden(showWalkie)")
+        && !chat.contains(".allowsHitTesting(!showWalkie)")
+        && !between(chat, "var hasWalkieDraft: Bool", "\n    }").contains("vm.inputText"))
+check("walkie owns the speaker only while its panel is present",
+      panel.contains("setBarOwnsControls(true, owner: owner)")
+        && panel.contains("setBarOwnsControls(false, owner: owner)"))
 let keyStruct = between(host, "struct ChatToolbarKey: Equatable {", "\n}\n")
 check("ChatToolbarKey carries overlayCloseEpoch", keyStruct.contains("let overlayCloseEpoch: Int"))
 check("the key is built with the chat's epoch",
@@ -54,14 +70,31 @@ check("the toolbar host is still gated by its key",
       chat.contains("ChatToolbarHost(key: chatToolbarKey,") && chat.contains(".equatable()"))
 check("DEBUG diff names the field", host.contains("diffs.append(\"overlayCloseEpoch\")"))
 let controls = source("Views/Chat/AIChatView/AIChatView+ComposerControls.swift")
-check("ordinary chats hide the top bar and retain Back and More in the composer",
+check("ordinary chats show Back and Walkie-Talkie above the conversation and More in the composer",
       chat.contains(".toolbar(etoComposerNavigation ? .hidden : .visible, for: .navigationBar)")
-        && controls.contains("if etoComposerNavigation { etoBackButton }")
+        && chat.contains(".overlay(alignment: .top) { chatHeaderActions }")
+        && chat.contains("if etoComposerNavigation && !etoBrowserBesideChat { threadBackButton }")
+        && chat.contains("Close Walkie-Talkie")
+        && !controls.contains("etoBackButton")
+        && !controls.contains("EtoBlobMark")
+        && !controls.contains("modelOptions")
+        && host.contains("modelActions.append(reasoning)")
+        && host.contains("coordinator.parent.onMode(.thinkingLevel)")
         && controls.contains("trailingMenuButton"))
 check("vertical, locked and read-only chats retain system navigation",
       chat.contains("!chatUsesVerticalBar && !isReadOnly && !titleIsVisuallyLocked")
         && chat.contains("if !etoComposerNavigation {")
         && chat.contains("navBarMenuInstaller"))
+let messages = source("Views/Chat/AIChatView/AIChatView+MessagesArea.swift")
+let floating = between(chat, "var showsFloatingEto: Bool {", "\n    }")
+check("Duo reserves the same header space as a regular chat",
+      floating.trimmingCharacters(in: .whitespacesAndNewlines) == "!titleIsVisuallyLocked && !isChatSearchActive && !isReadOnly"
+        && messages.contains("showsFloatingEto ? 80 : 0")
+        && chat.contains("else if showsFloatingEto {\n            compactChatHeader"))
+check("the vertical rail does not duplicate the floating title when the phone folds",
+      chat.contains("showsPrincipal: !chatUsesVerticalBar || isReadOnly || titleIsVisuallyLocked")
+        && host.contains("lhs.showsPrincipal == rhs.showsPrincipal")
+        && host.contains("if showsPrincipal && !besideBrowser { title() }"))
 
 print("[2] the epoch breaks the equatable gate")
 // Copy of how ChatToolbarHost decides to re-run: synthesized Equatable on the

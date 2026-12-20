@@ -23,6 +23,10 @@ struct EtoMotion {
     // Only the wider orbit on the welcome screen needs more headroom.
     var orbScale: Double { 0.85 - max(0, spread - 1.1) * 0.5 }
 
+    static func welcome(wave: Double) -> Self {
+        Self(rate: 1, spread: 1 + 0.44 * wave, pulse: 0.04 + wave * 0.11, turn: 0.09)
+    }
+
     func blended(to end: Self, by t: Double) -> Self {
         func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * t }
         return Self(rate: mix(rate, end.rate), spread: mix(spread, end.spread),

@@ -29,6 +29,10 @@ print("▶️  [2] which engine's page is applied (shipping rule)")
 guard let rule = between(transport, "// BEGIN CurrentEngineRule\n", "// END CurrentEngineRule") else {
     print("❌ CurrentEngineRule block not found"); exit(1)
 }
+guard let activity = between(transport, "private let logger = AppLogger(category: \"SyncTransport\")",
+                             "/// CloudKit transport for v2.") else {
+    print("❌ ICloudSyncActivity not found"); exit(1)
+}
 let tests = #"""
 final class Engine {}
 let a = Engine(), b = Engine()
@@ -39,12 +43,31 @@ check("the running engine's page: applied", R.isCurrentEngine(ia, current: ia))
 check("after stop (no engine): dropped", !R.isCurrentEngine(ia, current: nil))
 check("after a reset to a new engine: the old one's page is dropped", !R.isCurrentEngine(ia, current: ib))
 withExtendedLifetime((a, b)) {}
+MainActor.assumeIsolated {
+    let activity = ICloudSyncActivity()
+    var changes = [Bool]()
+    let observation = activity.$isActive.sink { changes.append($0) }
+    activity.set(.fetch, active: true)
+    activity.set(.send, active: true)
+    activity.set(.recent, active: true)
+    activity.set(.fetch, active: false)
+    activity.set(.send, active: false)
+    check("recent query keeps the glow active after both engine operations", activity.isActive)
+    activity.set(.recent, active: false)
+    check("only busy and idle transitions publish", changes == [false, true, false])
+    activity.set(.send, active: true)
+    activity.reset()
+    activity.set(.send, active: false)
+    check("stop clears activity and late completion stays idle", changes == [false, true, false, true, false])
+    withExtendedLifetime(observation) {}
+}
 exit(failures == 0 ? 0 : 1)
 """#
 let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("stopfetch-\(getpid())")
 try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
 let main = tmp.appendingPathComponent("main.swift")
-try! ("import Foundation\nenum R {\n" + rule + "\n}\n" + tests).write(to: main, atomically: true, encoding: .utf8)
+try! ("import Foundation\nimport Combine\n" + activity + "\nenum R {\n" + rule + "\n}\n" + tests)
+    .write(to: main, atomically: true, encoding: .utf8)
 let proc = Process()
 proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
 proc.arguments = ["swift", main.path]
@@ -52,6 +75,9 @@ try! proc.run(); proc.waitUntilExit()
 if proc.terminationStatus != 0 { failures += 1 }
 
 print("\n▶️  wiring")
+check("stale engine events cannot relight the glow",
+      transport.contains("guard Self.isCurrentEngine(from, current: self?.syncEngine.map(ObjectIdentifier.init))")
+      && transport.contains("if syncEngine == nil { ICloudSyncActivity.shared.reset() }"))
 if let stop = between(transport, "    func stop() async {", "\n    }\n") {
     let nilOut = stop.range(of: "syncEngine = nil")
     let cancel = stop.range(of: "await engine.cancelOperations()")

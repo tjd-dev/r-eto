@@ -157,9 +157,8 @@ struct EtoWalkieFeedback: View {
     }
 }
 
-/// Newest microphone energy at the center, fading out toward both edges.
-/// The soft light and the fine contour share one path. Silence flattens
-/// both, without a repeating animation or a continuously running clock.
+/// A rolling half-second of microphone peaks. The upper and lower contours
+/// have independent shapes. The baseline is all that remains in silence.
 private struct EtoWalkieGlow: View {
     @ObservedObject var meter: EtoWalkieMeter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -168,47 +167,184 @@ private struct EtoWalkieGlow: View {
 
     var body: some View {
         let samples = meter.levels
-        let peak = samples.first ?? 0
+        let strength = samples.suffix(6).map(\.magnitude).max() ?? 0
         let still = reduceMotion
         let solid = reduceTransparency
         let blue = EtoPalette.color(.ultramarine, scheme)
         let teal = EtoPalette.color(.lagoon, scheme)
         let gold = EtoPalette.color(.butter, scheme)
         Canvas { context, size in
-            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let mid = size.height / 2
             let shading = GraphicsContext.Shading.linearGradient(
-                Gradient(colors: [.clear, teal, blue, gold, blue, teal, .clear]),
+                Gradient(colors: [.clear, teal, blue, gold, teal, blue, .clear]),
                 startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+            var baseline = Path()
+            baseline.move(to: CGPoint(x: 0, y: mid))
+            baseline.addLine(to: CGPoint(x: size.width, y: mid))
+            context.stroke(baseline, with: shading, lineWidth: still ? 2 + 5 * strength : 1.5)
+            guard !still else { return }
+
             var wave = Path()
-            var previous = CGPoint(x: 0, y: center.y)
-            wave.move(to: previous)
-            for index in -(samples.count - 1)...(samples.count - 1) {
-                let n = abs(index)
-                let position = Double(index) / Double(samples.count - 1)
-                let energy = still ? 0 : samples[n]
-                let envelope = 1 - position * position
-                let height = energy * envelope * center.y * 0.84
-                let point = CGPoint(x: center.x * (1 + position),
-                                    y: center.y - height * cos(Double(n) * 0.88))
-                // Join midpoints so each sample controls the curve without
-                // forcing a horizontal tangent at every sample.
-                let midpoint = CGPoint(x: (point.x + previous.x) / 2, y: (point.y + previous.y) / 2)
-                wave.addQuadCurve(to: midpoint, control: previous)
-                previous = point
+            for upper in [true, false] {
+                var previous = CGPoint(x: 0, y: mid)
+                wave.move(to: previous)
+                for (i, sample) in samples.enumerated() {
+                    let t = CGFloat(i) / CGFloat(samples.count - 1)
+                    let taper = min(1, min(t * 6, (1 - t) * 10))
+                    let amplitude = upper ? sample.high : sample.low
+                    let point = CGPoint(x: t * size.width, y: mid - mid * 0.92 * taper * amplitude)
+                    let midpoint = CGPoint(x: (point.x + previous.x) / 2, y: (point.y + previous.y) / 2)
+                    wave.addQuadCurve(to: midpoint, control: previous)
+                    previous = point
+                }
+                wave.addLine(to: previous)
             }
-            wave.addLine(to: previous)
             if !solid {
-                var halo = context
-                halo.addFilter(.blur(radius: 14))
-                halo.opacity = 0.48 + peak * 0.38
-                halo.stroke(wave, with: shading, lineWidth: 20 + peak * 14)
                 var bloom = context
                 bloom.addFilter(.blur(radius: 4))
-                bloom.stroke(wave, with: shading, lineWidth: 5 + peak * 4)
+                bloom.opacity = 0.48 + strength * 0.32
+                bloom.stroke(wave, with: shading, lineWidth: 4 + strength * 4)
+                var body = context
+                body.opacity = 0.24
+                body.fill(wave, with: shading)
             }
-            context.opacity = solid ? 1 : 0.66 + peak * 0.34
-            context.stroke(wave, with: shading, lineWidth: (solid ? 3 : 1.8) + peak * 1.4)
+            context.stroke(wave, with: shading, lineWidth: solid ? 2.5 : 1.6)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// A row in the measured composer, leaving the draft and the chat interactive.
+struct EtoWalkiePanel: View {
+    @ObservedObject var walkie: EtoWalkie
+    let actions: ComposerActionChannel
+    let available: Bool
+    let hasDraft: Bool
+    @ObservedObject private var output = VoiceOutputState.shared
+    @AppStorage(EtoWalkie.replySpeechKey) private var speak = EtoWalkie.defaultSpeakReplies
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @GestureState private var touching = false
+    @State private var holding = false
+    @State private var cancelled = false
+    @State private var owner = UUID().uuidString
+
+    var body: some View {
+        let audible = speak && !output.isMuted
+        HStack(spacing: 8) {
+            Button {
+                speak = !audible
+                if audible { output.stop() }
+                else { output.isMuted = false }
+            } label: {
+                Image(systemName: audible ? "speaker.wave.2.fill" : "speaker.slash")
+                    .foregroundStyle(audible ? EtoPalette.accentColor : .secondary)
+                    .frame(width: 44, height: 44).contentShape(Circle())
+            }
+            .accessibilityLabel("Speak Replies")
+            .accessibilityValue(audible ? Text("On") : Text("Off"))
+            .contextMenu {
+                if output.isReadingAloud || output.speechPaused {
+                    Button(output.speechPaused ? "Resume" : "Pause") { output.togglePause() }
+                    Button("Stop Speaking") { output.stop() }
+                }
+                Button("Change Playback Speed") { output.nextSpeed() }
+            }
+            VStack(spacing: 0) {
+                EtoWalkieGlow(meter: walkie.meter)
+                    .frame(height: 36)
+                status
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(minHeight: 18)
+            }
+            .frame(maxWidth: .infinity)
+            if walkie.phase == .transcribing {
+                Button { walkie.cancel() } label: {
+                    Image(systemName: "stop.fill").frame(width: 52, height: 52)
+                }
+                .accessibilityLabel("Cancel Transcription")
+            } else {
+                talkButton(side: 52)
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
+        .onAppear { SpeechCapsulePlacement.shared.setBarOwnsControls(true, owner: owner) }
+        .onDisappear {
+            SpeechCapsulePlacement.shared.setBarOwnsControls(false, owner: owner)
+            walkie.micTouchActive = false
+            walkie.cancel()
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        if case .recording(let started) = walkie.phase {
+            HStack(spacing: 5) {
+                Text("Release to send · ↑ Cancel")
+                Text(started, style: .timer).monospacedDigit().fixedSize()
+            }
+        } else if walkie.phase == .transcribing {
+            Text("Transcribing…")
+        } else if !available {
+            Text(hasDraft ? "Finish editing to talk" : "Waiting for chat…")
+        } else if cancelled {
+            Text("Cancelled")
+        } else {
+            Text("Hold to talk")
+        }
+    }
+
+    private func talkButton(side: CGFloat) -> some View {
+        Image(systemName: walkie.listening ? "waveform" : "mic.fill")
+            .font(.system(size: side * 0.4, weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: side, height: side)
+            .background(EtoPalette.accentColor.gradient, in: Circle())
+            .shadow(color: EtoPalette.accentColor.opacity(walkie.listening ? 0.5 : 0.2), radius: 12, y: 4)
+            .opacity(available ? 1 : 0.4)
+            .scaleEffect(!reduced && holding && !cancelled ? 0.96 : 1)
+            .animation(reduced ? nil : .easeOut(duration: 0.15), value: holding)
+            .contentShape(Circle())
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                .updating($touching) { _, down, _ in down = true }
+                .onChanged { drag in
+                    guard !cancelled else { return }
+                    if !holding {
+                        guard available, walkie.beginPress(actions) else { cancelled = true; return }
+                        walkie.micTouchActive = true
+                        holding = true
+                    }
+                    if drag.translation.height <= -56 {
+                        cancelled = true
+                        walkie.cancel()
+                    }
+                }
+                .onEnded { drag in
+                    if holding && !cancelled {
+                        if drag.translation.height <= -56 { walkie.cancel() }
+                        else { _ = walkie.endPress(actions) }
+                    }
+                    walkie.micTouchActive = false
+                    holding = false
+                    cancelled = false
+                })
+            .onChange(of: touching) { _, down in
+                if !down {
+                    if holding { walkie.cancel() }
+                    walkie.micTouchActive = false
+                    holding = false
+                    cancelled = false
+                }
+            }
+            .disabled(!available)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(walkie.listening ? Text("Send Voice Message") : Text("Start Recording"))
+            .accessibilityAction {
+                if walkie.listening { walkie.release(actions) }
+                else { _ = walkie.beginPress(actions) }
+            }
+            .accessibilityAction(named: Text("Cancel Recording")) { walkie.cancel() }
     }
 }

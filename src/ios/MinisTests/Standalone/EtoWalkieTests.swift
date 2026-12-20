@@ -8,9 +8,12 @@ let source = try String(contentsOf: root.appendingPathComponent("Fork/Voice/EtoW
 let test = source + #"""
 
 enum TurnSpeechOverride { case on, off }
-enum UserDefaults {
-    static let standard = Foundation.UserDefaults(suiteName: "walkie-test-\(UUID())")!
+final class WalkiePreferences {
+    static let standard = WalkiePreferences()
+    var values: [String: Bool] = [:]
+    func object(forKey key: String) -> Any? { values[key] }
 }
+typealias UserDefaults = WalkiePreferences
 enum SegmentEndReason { case manualFlush, silenceDetected }
 protocol VoiceActivityDelegate: AnyObject {
     func voiceActivityDidEnd(audioData: Data, reason: SegmentEndReason)
@@ -80,12 +83,14 @@ final class ComposerActionChannel {
     }
 }
 @MainActor func run() async throws {
-    precondition(EtoWalkie.replySpeech == .off)
-    UserDefaults.standard.set(true, forKey: EtoWalkie.replySpeechKey)
     precondition(EtoWalkie.replySpeech == .on)
-    UserDefaults.standard.removeObject(forKey: EtoWalkie.replySpeechKey)
+    WalkiePreferences.standard.values[EtoWalkie.replySpeechKey] = false
     precondition(EtoWalkie.replySpeech == .off)
-    print("PASS replies default to silent and honor preference changes")
+    WalkiePreferences.standard.values[EtoWalkie.replySpeechKey] = true
+    precondition(EtoWalkie.replySpeech == .on)
+    WalkiePreferences.standard.values[EtoWalkie.replySpeechKey] = nil
+    precondition(EtoWalkie.replySpeech == .on)
+    print("PASS replies default to spoken and honor preference changes")
     precondition(EtoWalkiePull.canBegin(offset: -44, inset: 44, decelerating: false))
     precondition(!EtoWalkiePull.canBegin(offset: 80, inset: 44, decelerating: false))
     precondition(!EtoWalkiePull.canBegin(offset: 0, inset: 0, decelerating: true))
@@ -148,23 +153,35 @@ final class ComposerActionChannel {
     print("PASS exactly one send and no send for silence")
 
     func pcm(_ amplitude: Float) -> Data {
-        Array(repeating: amplitude, count: 512).withUnsafeBytes { Data($0) }
+        Array(repeating: amplitude, count: 480).withUnsafeBytes { Data($0) }
     }
     let meter = EtoWalkieMeter()
-    meter.receive(pcm(0), at: 0)
-    precondition(meter.levels.allSatisfy { $0 == 0 })
-    meter.receive(pcm(0.01), at: 0.04)
-    let quiet = meter.levels[0]
-    meter.receive(pcm(1), at: 0.05)
-    precondition(quiet > 0 && meter.levels[0] == quiet)
-    meter.receive(pcm(-0.3), at: 0.08)
-    let loud = meter.levels[0]
-    precondition(loud > quiet && loud <= 1 && meter.levels[1] == quiet)
-    meter.receive(pcm(0), at: 0.12)
-    precondition(meter.levels[0] < loud && meter.levels.count == EtoWalkieMeter.count)
-    meter.receive(pcm(.nan), at: 0.16)
-    precondition(meter.levels.allSatisfy { $0.isFinite })
-    print("PASS live PCM drives a bounded glow with history, throttling and decay")
+    meter.receive(pcm(0.002), sampleRate: 48000, at: 0)
+    precondition(meter.levels.allSatisfy { $0.magnitude == 0 })
+    meter.receive(pcm(0.01), sampleRate: 48000, at: 0.02)
+    let quiet = meter.levels.last!.high
+    meter.receive(pcm(1), sampleRate: 48000, at: 0.025)
+    precondition(quiet > 0 && meter.levels.last!.high == quiet)
+    meter.receive(pcm(-0.3), sampleRate: 48000, at: 0.04)
+    precondition(meter.levels.last!.low < -quiet && meter.levels.last!.high == 0)
+    precondition(meter.levels.dropLast().last!.high == 1)
+    meter.receive(pcm(.nan), sampleRate: 48000, at: 0.06)
+    meter.receive(pcm(.infinity), sampleRate: 48000, at: 0.08)
+    meter.receive(Data([1]), sampleRate: 48000, at: 0.1)
+    meter.receive(pcm(1), sampleRate: .nan, at: 0.12)
+    precondition(meter.levels.last!.magnitude == 0)
+    precondition(meter.levels.allSatisfy { $0.magnitude.isFinite && $0.magnitude <= 1 })
+    for n in 0..<EtoWalkieMeter.count {
+        meter.receive(pcm(0), sampleRate: 48000, at: 1 + Double(n) * 0.02)
+    }
+    precondition(meter.levels.allSatisfy { $0.magnitude == 0 })
+    meter.receive(pcm(-0.1), sampleRate: 16000, at: 4)
+    precondition(meter.levels.filter { $0.low < 0 }.count == 3)
+    meter.reset()
+    meter.receive(pcm(0.1).prefix(200), sampleRate: 48000, at: 5)
+    meter.receive(pcm(-0.2).dropFirst(200), sampleRate: 48000, at: 5.02)
+    precondition(meter.levels.last!.high > 0 && meter.levels.last!.low < 0)
+    print("PASS independent PCM peaks, sub-frame transients, silence, sample rates and split buffers")
 
     let starts = VoiceActivityDetector.starts
     actions.available = false
@@ -185,14 +202,14 @@ final class ComposerActionChannel {
         precondition(walkie.beginPress(actions))
         try await Task.sleep(nanoseconds: 300_000_000)
         precondition(walkie.listening && VoiceModePreference.shared.isCapturing)
-        walkie.voiceActivityDidUpdate(pcmData: pcm(0.15))
-        precondition(walkie.meter.levels[0] > 0)
+        walkie.microphoneDidUpdate(pcmData: pcm(0.15), sampleRate: 48000)
+        precondition(walkie.meter.levels.last!.high > 0)
     }
     let before = VoiceInputViewModel.submitted.count
     try await press()
     walkie.cancel()
     precondition(!walkie.endPress(actions))
-    precondition(!VoiceModePreference.shared.isCapturing && walkie.meter.levels.allSatisfy { $0 == 0 })
+    precondition(!VoiceModePreference.shared.isCapturing && walkie.meter.levels.allSatisfy { $0.magnitude == 0 })
     try await press()
     walkie.voiceActivityInterrupted()
     precondition(!walkie.endPress(actions) && !VoiceModePreference.shared.isCapturing)
@@ -205,8 +222,8 @@ final class ComposerActionChannel {
     precondition(walkie.listening && VoiceInputViewModel.submitted.count == before)
     precondition(!walkie.endPress(actions))
     precondition(!VoiceModePreference.shared.isCapturing && walkie.phase == .transcribing)
-    walkie.voiceActivityDidUpdate(pcmData: pcm(0.5))
-    precondition(walkie.meter.levels.allSatisfy { $0 == 0 })
+    walkie.microphoneDidUpdate(pcmData: pcm(0.5), sampleRate: 48000)
+    precondition(walkie.meter.levels.allSatisfy { $0.magnitude == 0 })
     try await Task.sleep(nanoseconds: 30_000_000)
     precondition(VoiceInputViewModel.submitted.last == Data([3, 4]))
     VoiceInputViewModel.completion?(true)

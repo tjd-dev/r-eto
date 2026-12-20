@@ -214,8 +214,12 @@ enum MainStackHeadroom {
         guard bucket < lowest else { return }
         lowest = bucket
         guard headroom < warnBelow else { return }
-        CrashBreadcrumbs.record("stack.low", detail: "\(site) headroom=\(headroom / 1024)KB of \(size / 1024)KB\(platformTag)")
-        logger.warning("[StackHeadroom] \(site) main-thread headroom \(headroom / 1024)KB of \(size / 1024)KB")
+        // Formatting an OSLog message can itself hit the stack guard here.
+        // Record the original measurement once this main-thread call unwinds.
+        DispatchQueue.main.async {
+            CrashBreadcrumbs.record("stack.low", detail: "\(site) headroom=\(headroom / 1024)KB of \(size / 1024)KB\(platformTag)")
+            logger.warning("[StackHeadroom] \(site) main-thread headroom \(headroom / 1024)KB of \(size / 1024)KB")
+        }
     }
 }
 

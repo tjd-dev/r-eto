@@ -8,6 +8,12 @@ let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 func source(_ path: String) throws -> String {
     try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
 }
+let welcome = try source("Fork/Welcome/EtoWelcome.swift")
+guard let stepStart = welcome.range(of: "    private enum Step: CaseIterable"),
+      let stepEnd = welcome.range(of: "    @State private var step:") else {
+    fatalError("Could not locate onboarding steps")
+}
+let steps = welcome[stepStart.lowerBound..<stepEnd.lowerBound]
 let soul = try source("Agent/Session/SoulStore.swift")
 let calendar = try source("Fork/Welcome/EtoCalendar.swift")
 let profile = try source("Fork/Welcome/EtoProfile.swift")
@@ -18,6 +24,28 @@ guard let first = soul.range(of: "struct SoulMetadata: Equatable"),
 }
 let script = """
 import Foundation
+enum EtoFriends { static var supported = false }
+struct Flow {
+\(steps)
+    private var step: Step = .welcome
+    mutating func check(supported: Bool) {
+        EtoFriends.supported = supported
+        step = .profile
+        precondition(steps.count == (supported ? 5 : 4))
+        step = steps[stepIndex + 1]
+        if supported {
+            precondition(step == .claude)
+            step = .access
+        }
+        precondition(step == .access && stepIndex == steps.count - 1)
+        step = steps[stepIndex - 1]
+        precondition(step == (supported ? .claude : .profile))
+    }
+}
+var flow = Flow()
+flow.check(supported: false)
+flow.check(supported: true)
+print("PASS Claude disclosure appears once on supported devices and Back follows the visible steps")
 enum SoulIconImage { static func isDataURI(_ s: String) -> Bool { false } }
 enum SoulDiag { static func logOnChange(_ key: String, _ value: String, warn: Bool, _ message: String) {} }
 \(soul[first.lowerBound..<end.lowerBound])
@@ -93,7 +121,7 @@ try script.write(to: temp, atomically: true, encoding: .utf8)
 defer { try? FileManager.default.removeItem(at: temp) }
 let task = Process()
 task.executableURL = URL(fileURLWithPath: "/usr/bin/swift")
-task.arguments = [temp.path]
+task.arguments = ["-D", "ETO_FRIENDS", temp.path]
 try task.run()
 task.waitUntilExit()
 if task.terminationStatus != 0 { throw CocoaError(.executableRuntimeMismatch) }

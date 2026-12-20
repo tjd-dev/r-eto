@@ -49862,6 +49862,9 @@
         }
       }
     },
+    "Agree & Use Claude" : {
+
+    },
     "AI Data Sharing Notice" : {
       "localizations" : {
         "ar" : {
@@ -61115,6 +61118,9 @@
           }
         }
       }
+    },
+    "Apple App Attest verifies this installation. Anthropic issues a temporary credential stored on this device. Tim Dolan pays for beta usage. You can turn Claude off in Settings → Personalize Eto & Manage Access." : {
+
     },
     "Applied automatically when a new session is bound to this group." : {
       "localizations" : {
@@ -96035,6 +96041,9 @@
           }
         }
       }
+    },
+    "Claude Sonnet 5" : {
+
     },
     "Clean Up" : {
       "extractionState" : "manual",
@@ -189193,6 +189202,9 @@
         }
       }
     },
+    "Full Privacy Policy" : {
+
+    },
     "Full Redraw" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -190972,6 +190984,7 @@
       }
     },
     "GitHub Repository" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -203494,6 +203507,9 @@
           }
         }
       }
+    },
+    "If you choose Claude during setup, R. Eto sends requests directly to Anthropic. They can include your messages, conversation history, attachments, tool results and background tasks." : {
+
     },
     "If you turned it off on purpose (for example for an older VMware or VirtualBox, or a game's anti-cheat), leave it: Linux commands keep working in emulation." : {
       "extractionState" : "manual",
@@ -225740,6 +225756,9 @@
           }
         }
       }
+    },
+    "Licenses and Disclosures" : {
+
     },
     "Light" : {
       "localizations" : {
@@ -289981,6 +290000,9 @@
           }
         }
       }
+    },
+    "Original OpenMinis Project" : {
+
     },
     "Orphaned Session Files" : {
       "extractionState" : "manual",
@@ -440080,6 +440102,9 @@
         }
       }
     },
+    "This beta uses Apple App Attest. No API key is needed. To turn it off, go to Settings → Personalize Eto & Manage Access." : {
+
+    },
     "This builds one PropertyList chain on the main thread and releases it. On iOS 16 a long chain is expected to crash R. Eto." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -473865,6 +473890,9 @@
         }
       }
     },
+    "Use Claude Sonnet 5" : {
+
+    },
     "Use Default" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -492525,6 +492553,9 @@
 
     },
     "When you use an AI provider, R. Eto may send it the following information to answer your request." : {
+
+    },
+    "When you use Claude, R. Eto sends your messages, chat history, attachments and tool results directly to Anthropic. Apple verifies this installation. No account or API key is needed. Turn this off to use your own provider." : {
 
     },
     "Whether to proceed is your decision, and you accept the risk of doing so." : {

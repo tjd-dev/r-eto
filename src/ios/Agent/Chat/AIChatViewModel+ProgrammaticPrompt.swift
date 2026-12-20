@@ -229,6 +229,26 @@ extension AIChatViewModel {
 
 extension AIChatViewModel {
 
+    @MainActor
+    func sendWalkieMessage(_ text: String) {
+        if isProcessing {
+            enqueuePrompt(overrideText: text, fromWalkie: true)
+            return
+        }
+        turnFromWalkie = true
+        send(overrideText: text, speech: EtoWalkie.replySpeech)
+        if !isProcessing { turnFromWalkie = false }
+    }
+
+    /// Add the instruction to the outbound copy on every model round, including
+    /// retries. Keep the stored transcript and shared system prompt unchanged.
+    func messagesForReply(_ history: [AgentMessage]) -> [AgentMessage] {
+        guard turnFromWalkie else { return history }
+        return Self.historyAppendingRequestReminder(
+            "<system-reminder>Walkie-Talkie mode. Lead with the answer in one or two short, conversational sentences suited to listening. Skip headings, tables and unnecessary follow-up questions. Include essential safety details and expand when asked.</system-reminder>",
+            to: history)
+    }
+
     /// `send(overrideText:)` for the intents that call it directly (Quick Task,
     /// Follow Up Session, Ask Minis), carrying their read-aloud choice into the
     /// turn it starts.
@@ -639,6 +659,7 @@ extension AIChatViewModel {
         // take resets it: a user's follow-up injected into a Shortcut's "on"
         // run must not be read aloud on the Shortcut's say-so.
         if !delivered.isEmpty {
+            turnFromWalkie = delivered.allSatisfy(\.fromWalkie)
             turnSpeechOverride = TurnSpeechOverride.forBatch(
                 delivered.map { prompt in
                     if prompt.fromWalkie { return EtoWalkie.replySpeech }

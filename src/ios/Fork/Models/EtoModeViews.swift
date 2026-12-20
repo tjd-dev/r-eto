@@ -30,13 +30,6 @@ extension ChatTrailingMenuButton {
         let more = UIAction(title: AppLocalized("More Models…"),
                             image: UIImage(systemName: "ellipsis.circle")) { _ in send(.moreModels) }
         if state.current == nil { more.state = .on; more.subtitle = state.modelName }
-        var advanced: [UIMenuElement] = [more]
-        if let thinking = state.thinking {
-            let action = UIAction(title: AppLocalized("Thinking Level…"),
-                                  image: UIImage(systemName: "brain")) { _ in send(.thinkingLevel) }
-            action.subtitle = thinking
-            advanced.append(action)
-        }
         let modes = state.modes.map { mode in
             let action = UIAction(title: mode.title, image: UIImage(systemName: mode.symbol),
                                   state: mode == state.current ? .on : .off) { _ in send(.setMode(mode)) }
@@ -45,7 +38,7 @@ extension ChatTrailingMenuButton {
         }
         let menu = UIMenu(title: AppLocalized("Mode"),
                           image: UIImage(systemName: state.current?.symbol ?? "cpu"),
-                          children: modes + [UIMenu(options: .displayInline, children: advanced)])
+                          children: modes + [UIMenu(options: .displayInline, children: [more])])
         menu.subtitle = state.subtitle
         return menu
     }

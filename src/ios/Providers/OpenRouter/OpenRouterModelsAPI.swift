@@ -55,7 +55,7 @@ enum OpenRouterModelsAPI {
         var request = URLRequest(url: URL(string: URLBuilding.join(baseURL, path))!)
         request.httpMethod = "GET"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("https://github.com/tjd-dev/minions", forHTTPHeaderField: "HTTP-Referer")
+        request.setValue("https://github.com/tjd-dev/r-eto", forHTTPHeaderField: "HTTP-Referer")
         request.setValue("R. Eto", forHTTPHeaderField: "X-Title")
         logger.info("Fetching OpenRouter models \(path)")
 
