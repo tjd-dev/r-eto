@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Türkçe */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto, bir görev konumunuza ihtiyaç duyduğunda (örneğin hava durumunu kontrol etmek, yakındaki yerleri bulmak veya rota planlamak için) konumunuzu kullanır. Konumunuz yalnızca o sohbet için seçtiğiniz yapay zekâ sağlayıcısına gönderilir.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Görevler arka planda çalışırken R. Eto'in konumunuzu kullanmasına izin verin; örneğin hava durumu hatırlatıcısı gibi mevcut konumunuza ihtiyaç duyan zamanlanmış görevler. Konumunuz yalnızca seçtiğiniz yapay zekâ sağlayıcısına gönderilir.";
+"NSCalendarsUsageDescription" = "R. Eto, yapay zekâ aracısının programınızı görüntüleyebilmesi, uygunluğunuzu denetleyebilmesi ve sizin adınıza etkinlik oluşturabilmesi için Takvim'e erişir.";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto, yapay zekâ aracısının programınızı görüntüleyebilmesi, uygunluğunuzu denetleyebilmesi ve sizin adınıza etkinlik oluşturabilmesi için Takvim'e erişir.";
+"NSRemindersUsageDescription" = "R. Eto, yapay zekâ aracısının sizin adınıza anımsatıcı arayabilmesi ve oluşturabilmesi için Anımsatıcılar'a erişir.";
+"NSRemindersFullAccessUsageDescription" = "R. Eto, yapay zekâ aracısının sizin adınıza anımsatıcı arayabilmesi ve oluşturabilmesi için Anımsatıcılar'a erişir.";
+"NSCameraUsageDescription" = "R. Eto, yapay zekâ sohbetlerinde kullanmak üzere fotoğraf çekebilmek için kamera erişimine gereksinim duyar.";
+"NSPhotoLibraryUsageDescription" = "R. Eto fotoğrafları bulup sohbetlerinize ekleyebilir. Erişimi seçtiğiniz fotoğraflarla sınırlayabilirsiniz.";
+"NSPhotoLibraryAddUsageDescription" = "R. Eto, video ve görselleri Fotoğraflar'ınıza kaydedebilmek için izne gereksinim duyar.";
+"NSHealthShareUsageDescription" = "R. Eto, yapay zekâ aracısının adım, kalp atış hızı, uyku ve antrenman gibi sağlık verilerinizi sizin adınıza okuyabilmesi için HealthKit'e erişir.";
+"NSHealthUpdateUsageDescription" = "R. Eto, yapay zekâ aracısının adım, kilo ve su tüketimi gibi sağlık verilerini sizin adınıza kaydedebilmesi için HealthKit'e yazar.";
+"NSContactsUsageDescription" = "R. Eto, istediğinizde kişileri ada göre arar. Bulunan bilgiler seçtiğiniz yapay zekâ sağlayıcısıyla paylaşılabilir.";
+"NSAppleMusicUsageDescription" = "R. Eto, yapay zekâ aracısının müzik kitaplığınızda arama yapabilmesi ve çalmayı denetleyebilmesi için ortam kitaplığına erişir.";
+"NSMicrophoneUsageDescription" = "R. Eto, sohbette sesli giriş için mikrofon erişimine gereksinim duyar.";
+"NSSpeechRecognitionUsageDescription" = "R. Eto, sesinizi metin mesajına dönüştürmek için konuşma tanımayı kullanır.";
+"NSHomeKitUsageDescription" = "R. Eto, yapay zekâ aracısının akıllı ev aygıtlarınızı sizin adınıza sorgulayabilmesi ve denetleyebilmesi için HomeKit'e erişir.";
+"NSAlarmKitUsageDescription" = "R. Eto, yapay zekâ aracısının sizin adınıza alarm ve sayaç kurabilmesi için AlarmKit'i kullanır.";
+"NSLocalNetworkUsageDescription" = "Sanal makine, SLIRP ağ bağlantıları için ağ erişimine gereksinim duyar.";
+"CFBundleName" = "R. Eto";

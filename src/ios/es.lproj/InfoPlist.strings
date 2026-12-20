@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Spanish (neutral, for Spain and Latin America) */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto usa tu ubicación cuando una tarea la necesita, por ejemplo para consultar el tiempo, buscar lugares cercanos o planificar una ruta. Tu ubicación solo se envía al proveedor de IA que hayas elegido para esa conversación.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Permite que R. Eto use tu ubicación mientras las tareas se ejecutan en segundo plano, por ejemplo tareas programadas que necesitan tu ubicación actual, como un recordatorio del tiempo. Tu ubicación solo se envía al proveedor de IA que hayas elegido.";
+"NSCalendarsUsageDescription" = "R. Eto usa el acceso al calendario para que el agente de IA pueda consultar tu agenda, comprobar tu disponibilidad y crear eventos en tu nombre.";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto usa el acceso al calendario para que el agente de IA pueda consultar tu agenda, comprobar tu disponibilidad y crear eventos en tu nombre.";
+"NSRemindersUsageDescription" = "R. Eto usa el acceso a los recordatorios para que el agente de IA pueda consultarlos y crearlos en tu nombre.";
+"NSRemindersFullAccessUsageDescription" = "R. Eto usa el acceso a los recordatorios para que el agente de IA pueda consultarlos y crearlos en tu nombre.";
+"NSCameraUsageDescription" = "R. Eto necesita acceso a la cámara para tomar fotos y usarlas en las conversaciones con la IA.";
+"NSPhotoLibraryUsageDescription" = "R. Eto puede buscar fotos y adjuntarlas a tus chats. Puedes limitar el acceso a las fotos que elijas.";
+"NSPhotoLibraryAddUsageDescription" = "R. Eto necesita permiso para guardar videos e imágenes en tu fototeca.";
+"NSHealthShareUsageDescription" = "R. Eto usa el acceso a HealthKit para que el agente de IA pueda leer tus datos de salud, como pasos, frecuencia cardíaca, sueño y entrenamientos, en tu nombre.";
+"NSHealthUpdateUsageDescription" = "R. Eto usa el acceso de escritura a HealthKit para que el agente de IA pueda registrar datos de salud, como pasos, peso y consumo de agua, en tu nombre.";
+"NSContactsUsageDescription" = "R. Eto busca personas por nombre cuando se lo pides. Puede compartir los datos encontrados con tu proveedor de IA.";
+"NSAppleMusicUsageDescription" = "R. Eto usa el acceso a la biblioteca multimedia para que el agente de IA pueda buscar en tu biblioteca de música y controlar la reproducción en tu nombre.";
+"NSMicrophoneUsageDescription" = "R. Eto necesita acceso al micrófono para la entrada de voz a texto en el chat.";
+"NSSpeechRecognitionUsageDescription" = "R. Eto usa el reconocimiento de voz para convertir tu voz en mensajes de texto.";
+"NSHomeKitUsageDescription" = "R. Eto usa el acceso a HomeKit para que el agente de IA pueda consultar y controlar los accesorios de tu casa inteligente en tu nombre.";
+"NSAlarmKitUsageDescription" = "R. Eto usa AlarmKit para que el agente de IA pueda configurar alarmas y temporizadores en tu nombre.";
+"NSLocalNetworkUsageDescription" = "La VM necesita acceso a la red para el funcionamiento de SLIRP.";
+"CFBundleName" = "R. Eto";

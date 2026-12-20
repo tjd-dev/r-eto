@@ -1,0 +1,259 @@
+// Eto's thread switcher and the main chat row in the thread list.
+import SwiftUI
+
+/// Keep recent threads one tap away without a permanent row above the chat.
+struct EtoThreadMenu: View {
+    let title: String
+    let canEdit: Bool
+    let compact: Bool
+    var sprite: EtoConversationSprite? = nil
+    let edit: () -> Void
+    @ObservedObject private var main = EtoMainChat.shared
+    @ObservedObject private var activity = SessionActivityTracker.shared
+    @ObservedObject private var badges = SessionBadgeStore.shared
+    @ObservedObject private var locks = SessionLockStore.shared
+
+    var body: some View {
+        Menu {
+            Button {
+                NotificationCenter.default.post(name: .newChatRequested, object: nil)
+            } label: {
+                Label("New Thread", systemImage: "square.and.pencil")
+            }
+            if canEdit {
+                Button(action: edit) { Label("Edit Session", systemImage: "pencil") }
+            }
+            if !main.threads.isEmpty {
+                Section("Threads") {
+                    ForEach(main.threads.prefix(12)) { thread in
+                        let running = activity.isActive(thread.id)
+                        let unread = badges.hasUnread(for: thread.id)
+                        Button { EtoThreads.open(thread.id) } label: {
+                            Label(name(of: thread, running: running),
+                                  systemImage: running ? "ellipsis.circle" : unread ? "circle.fill" : "bubble.left")
+                        }
+                        .accessibilityValue(running ? AppLocalized("Working") : unread ? AppLocalized("Unread") : "")
+                    }
+                }
+            }
+        } label: {
+            if let sprite {
+                sprite.frame(width: 46, height: 46).padding(7).contentShape(Circle())
+            } else {
+                HStack(spacing: 5) {
+                    Text(verbatim: title).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.caption2.bold()).foregroundStyle(.secondary)
+                }
+                .frame(minHeight: compact ? 22 : 44)
+                .contentShape(Rectangle())
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: "\(title), \(AppLocalized("Threads"))"))
+    }
+
+    private func name(of thread: ChatSession, running: Bool) -> String {
+        if locks.isVisuallyLocked(thread.id) { return AppLocalized("Locked") }
+        if let title = thread.title, !title.isEmpty { return title }
+        if let line = thread.lastMessage, !line.isEmpty { return String(line.prefix(80)) }
+        return running ? AppLocalized("Working") : AppLocalized("New Thread")
+    }
+}
+
+// MARK: - Row above the thread list
+
+struct EtoMainChatRow: View {
+    let name: String
+    let selected: Bool
+    let snippet: String?
+    let searching: Bool
+
+    @ObservedObject private var main = EtoMainChat.shared
+    @ObservedObject private var activity = SessionActivityTracker.shared
+    @ObservedObject private var badges = SessionBadgeStore.shared
+    @ObservedObject private var locks = SessionLockStore.shared
+    @ObservedObject private var todos = EtoTodos.shared
+
+    var body: some View {
+        let locked = locks.isVisuallyLocked(main.openId)
+        let work = locked ? [] : EtoTask.rows(parent: main.openId)
+        let active = work.first(where: { $0.working })
+        let running = activity.isActive(main.openId) || active != nil
+        let unread = main.sessionId.map { badges.hasUnread(for: $0) } ?? false
+        VStack(spacing: 4) {
+            TimelineView(.periodic(from: .now, by: 60)) { tick in
+                let greeting = greeting(at: tick.date)
+                Button { EtoThreads.open(main.openId) } label: {
+                    HStack(spacing: 12) {
+                        EtoBlobSprite(activity: running ? .working : .idle)
+                            .frame(width: 62, height: 62)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(greeting.title).font(.title3.bold())
+                            subtitle(locked: locked, active: active, running: running)
+                                .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                        Spacer(minLength: 0)
+                        if unread {
+                            Circle().fill(Color.accentColor).frame(width: 9, height: 9)
+                        }
+                        Image(systemName: "chevron.forward").font(.caption.bold())
+                            .foregroundStyle(selected ? Color.accentColor : .secondary).accessibilityHidden(true)
+                    }
+                    .padding(16)
+                    .background {
+                        EtoGreetingGlow(leading: greeting.leading, trailing: greeting.trailing)
+                            .padding(.horizontal, -14)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(verbatim: name) + Text(", ") + Text(greeting.title))
+                .accessibilityValue(subtitle(locked: locked, active: active, running: running) + Text(unread ? " · Unread" : ""))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            if !locked && !searching {
+                EtoTodoPreview(work: work)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .task(id: locked ? nil : main.sessionId) {
+            guard !locked, let id = main.sessionId else { return }
+            let store = SubAgentTerminationStore.shared
+            let missing = store.tasks(parent: id).filter { $0.taskTitle == nil }.map(\.sessionId)
+            guard !missing.isEmpty else { return }
+            let titles = await ChatStore.shared.etoTaskTitles(missing, parent: id)
+            if !Task.isCancelled { store.restoreTaskTitles(titles, parent: id) }
+        }
+    }
+
+    private func greeting(at date: Date) -> (title: LocalizedStringKey, leading: EtoPaint, trailing: EtoPaint) {
+        switch Calendar.current.component(.hour, from: date) {
+        case 5..<12: ("Good morning", .butter, .flightOrange)
+        case 12..<18: ("Good afternoon", .lagoon, .ultramarine)
+        default: ("Good evening", .ultramarine, .flightOrange)
+        }
+    }
+
+    private func subtitle(locked: Bool, active: EtoTask?, running: Bool) -> Text {
+        if locked { return Text("Locked") }
+        if let snippet { return Text(verbatim: snippet) }
+        if let active { return Text("Working on \(active.title)") }
+        if running { return Text("\(name) is thinking…") }
+        return Text("What’s on your mind?")
+    }
+}
+
+/// Keep the animation local so the greeting and task rows only update when their data changes.
+private struct EtoGreetingGlow: View {
+    let leading: EtoPaint
+    let trailing: EtoPaint
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.scenePhase) private var scene
+
+    var body: some View {
+        if !opaque {
+            let still = reduceMotion || scene != .active
+            TimelineView(.animation(minimumInterval: 1 / 24, paused: still)) { tick in
+                let phase = still ? 0 : tick.date.timeIntervalSinceReferenceDate * 0.45
+                // Offset the two paths so the colours meet, then drift apart.
+                let first = UnitPoint(x: 0.34 + 0.27 * sin(phase), y: 0.5 + 0.25 * cos(phase))
+                let second = UnitPoint(x: 0.70 + 0.25 * cos(phase), y: 0.5 - 0.22 * sin(phase))
+                ZStack {
+                    RadialGradient(colors: [EtoPalette.color(leading).opacity(0.38), .clear],
+                                   center: first, startRadius: 0, endRadius: 152 + 22 * cos(phase))
+                    RadialGradient(colors: [EtoPalette.color(trailing).opacity(0.28), .clear],
+                                   center: second, startRadius: 0, endRadius: 148 + 20 * sin(phase))
+                }
+                .mask(LinearGradient(colors: [.clear, .black, .black, .clear],
+                                     startPoint: .top, endPoint: .bottom))
+                .blur(radius: 10)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+// MARK: - Opening
+
+enum EtoThreads {
+    /// The route notifications and links use, so there is one way in.
+    @MainActor
+    static func open(_ id: String) {
+        NotificationCenter.default.post(name: .openSessionFromIntent, object: nil, userInfo: ["sessionId": id])
+    }
+}
+
+extension ContentView {
+    /// [fork-threads] One column: the main chat sits under every thread opened
+    /// from it, from a notification or from a link, so Back leads to Eto.
+    func openOverMainChat(_ id: String) {
+        let main = EtoMainChat.shared
+        guard !main.isMain(id) else { return switchToSession(id, animated: true) }
+        searchFocused = false
+        let mainIsOnScreen = navigationPath.count == 1 && main.isMain(currentStackSessionId)
+        if mainIsOnScreen {
+            var next = navigationPath
+            next.append(id)
+            commitNavigationPath(next, animated: UIApplication.shared.applicationState == .active, target: id)
+        } else {
+            commitNavigationPath(NavigationPath([main.openId, id]), target: id)
+        }
+        currentStackSessionId = id
+    }
+
+    /// [fork-threads] Whether first-run setup owns the list: no model to chat with.
+    var etoShowsOnboarding: Bool {
+        providerStore.modelGroups.isEmpty && !EtoBundledKey.isPending
+            && EtoMainChat.shared.sessionId == nil && sessions.isEmpty
+    }
+
+    /// [fork-threads] First row of the list in both layouts; erased, so the
+    /// list's type does not grow. Hidden while selecting, during setup, and
+    /// when a search does not match the main chat.
+    func etoMainRow() -> AnyView {
+        let main = EtoMainChat.shared
+        let matched = searchMatchedIds.map { ids in main.sessionId.map(ids.contains) ?? false } ?? true
+        guard !isSelecting, !etoShowsOnboarding, matched else { return AnyView(EmptyView()) }
+        let selected = isWideLayout && (main.isMain(selectedSessionId) || (main.sessionId.map(isSessionHighlighted) ?? false))
+        let snippet = isSearching ? main.sessionId.flatMap { searchMatchSnippets[$0] } : nil
+        return AnyView(
+            EtoMainChatRow(name: soulName, selected: selected, snippet: snippet, searching: isSearching)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .modifier(SelectionDisabledIfAvailable())
+        )
+    }
+
+    /// The task list owns the space below the greeting, even before the first thread.
+    @ViewBuilder
+    var etoEmptyList: some View {
+        if etoShowsOnboarding { emptyState }
+    }
+}
+
+extension AIChatView {
+    /// [fork-threads] Eto's name heads the main chat only; a thread without a
+    /// title yet says what it is.
+    var etoUntitledThread: String? {
+        EtoMainChat.shared.isMain(vm.sessionId ?? draftId) ? nil : AppLocalized("New Thread")
+    }
+}
+
+// Older child records tracked run state only. Fetch their existing titles
+// on the database actor without loading the transcripts.
+extension ChatStore {
+    func etoTaskTitles(_ ids: [String], parent: String) -> [String: String] {
+        var result = [String: String]()
+        for id in ids {
+            guard let child = getSession(id), child.parentSessionId == parent,
+                  let title = child.title else { continue }
+            result[id] = AgentJobRegistry.stripChildSessionTitlePrefix(title)
+        }
+        return result
+    }
+}

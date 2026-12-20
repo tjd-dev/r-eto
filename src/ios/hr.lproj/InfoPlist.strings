@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Hrvatski */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto koristi tvoju lokaciju kad je zadatku potrebna, primjerice za provjeru vremenske prognoze, pronalaženje obližnjih mjesta ili planiranje rute. Tvoja se lokacija šalje samo pružatelju AI usluge kojeg si odabrao za taj razgovor.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Dopusti aplikaciji R. Eto da koristi tvoju lokaciju dok se zadaci izvode u pozadini, primjerice zakazani zadaci kojima je potrebna tvoja trenutna lokacija, poput podsjetnika na vremensku prognozu. Tvoja se lokacija šalje samo pružatelju AI usluge kojeg si odabrao.";
+"NSCalendarsUsageDescription" = "R. Eto koristi pristup Kalendaru kako bi AI agent mogao provjeriti tvoj raspored i dostupnost te u tvoje ime stvarati događaje.";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto koristi pristup Kalendaru kako bi AI agent mogao provjeriti tvoj raspored i dostupnost te u tvoje ime stvarati događaje.";
+"NSRemindersUsageDescription" = "R. Eto koristi pristup Podsjetnicima kako bi AI agent mogao pretraživati i u tvoje ime stvarati podsjetnike.";
+"NSRemindersFullAccessUsageDescription" = "R. Eto koristi pristup Podsjetnicima kako bi AI agent mogao pretraživati i u tvoje ime stvarati podsjetnike.";
+"NSCameraUsageDescription" = "Etu je potreban pristup kameri za snimanje fotografija koje se koriste u razgovorima s AI-jem.";
+"NSPhotoLibraryUsageDescription" = "R. Eto može pronaći fotografije i priložiti ih razgovorima. Pristup možeš ograničiti na odabrane fotografije.";
+"NSPhotoLibraryAddUsageDescription" = "Etu je potrebno dopuštenje za spremanje videozapisa i slika u tvoju fototeku.";
+"NSHealthShareUsageDescription" = "R. Eto koristi pristup HealthKitu kako bi AI agent mogao u tvoje ime čitati zdravstvene podatke poput koraka, pulsa, sna i treninga.";
+"NSHealthUpdateUsageDescription" = "R. Eto koristi pristup pisanju u HealthKit kako bi AI agent mogao u tvoje ime bilježiti zdravstvene podatke poput koraka, težine i unosa vode.";
+"NSContactsUsageDescription" = "R. Eto na tvoj zahtjev traži osobe po imenu. Pronađene podatke može podijeliti s odabranim pružateljem usluge umjetne inteligencije.";
+"NSAppleMusicUsageDescription" = "R. Eto koristi pristup medijskoj biblioteci kako bi AI agent mogao pretraživati tvoju glazbenu biblioteku i upravljati reprodukcijom u tvoje ime.";
+"NSMicrophoneUsageDescription" = "Etu je potreban pristup mikrofonu za glasovni unos teksta u razgovoru.";
+"NSSpeechRecognitionUsageDescription" = "R. Eto koristi prepoznavanje govora za pretvaranje tvog glasa u tekstualne poruke.";
+"NSHomeKitUsageDescription" = "R. Eto koristi pristup HomeKitu kako bi AI agent mogao u tvoje ime provjeravati i upravljati tvojim pametnim kućnim uređajima.";
+"NSAlarmKitUsageDescription" = "R. Eto koristi AlarmKit kako bi AI agent mogao u tvoje ime postavljati alarme i mjerače vremena.";
+"NSLocalNetworkUsageDescription" = "Virtualni stroj treba pristup mreži za SLIRP umrežavanje.";
+"CFBundleName" = "R. Eto";

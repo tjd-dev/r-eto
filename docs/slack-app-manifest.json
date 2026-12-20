@@ -1,0 +1,22 @@
+{
+  "display_information": {
+    "name": "Eto",
+    "description": "Search and read Slack conversations you can access when you ask Eto a question."
+  },
+  "oauth_config": {
+    "pkce_enabled": true,
+    "redirect_urls": ["http://localhost:54546/callback"],
+    "scopes": {
+      "user": [
+        "search:read.public",
+        "search:read.private",
+        "search:read.im",
+        "search:read.mpim",
+        "channels:history",
+        "groups:history",
+        "im:history",
+        "mpim:history"
+      ]
+    }
+  }
+}

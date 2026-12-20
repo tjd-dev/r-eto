@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Nederlands */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto gebruikt je locatie als een taak erom vraagt, bijvoorbeeld om het weer op te vragen, plekken in de buurt te vinden of een route te plannen. Je locatie wordt alleen verstuurd naar de AI-provider die je voor dat gesprek hebt gekozen.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Sta R. Eto toe je locatie te gebruiken terwijl taken op de achtergrond draaien, bijvoorbeeld geplande taken die je huidige locatie nodig hebben, zoals een weerherinnering. Je locatie wordt alleen verstuurd naar de AI-provider die je hebt gekozen.";
+"NSCalendarsUsageDescription" = "R. Eto gebruikt toegang tot je agenda zodat de AI-agent namens jou je planning kan opvragen, je beschikbaarheid kan controleren en activiteiten kan aanmaken.";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto gebruikt toegang tot je agenda zodat de AI-agent namens jou je planning kan opvragen, je beschikbaarheid kan controleren en activiteiten kan aanmaken.";
+"NSRemindersUsageDescription" = "R. Eto gebruikt toegang tot Herinneringen zodat de AI-agent namens jou herinneringen kan opvragen en aanmaken.";
+"NSRemindersFullAccessUsageDescription" = "R. Eto gebruikt toegang tot Herinneringen zodat de AI-agent namens jou herinneringen kan opvragen en aanmaken.";
+"NSCameraUsageDescription" = "R. Eto heeft toegang tot je camera nodig om foto's te maken voor AI-gesprekken.";
+"NSPhotoLibraryUsageDescription" = "R. Eto kan foto’s zoeken en aan je chats toevoegen. Je kunt de toegang beperken tot geselecteerde foto’s.";
+"NSPhotoLibraryAddUsageDescription" = "R. Eto heeft toestemming nodig om video's en afbeeldingen in je fotobibliotheek te bewaren.";
+"NSHealthShareUsageDescription" = "R. Eto gebruikt toegang tot HealthKit zodat de AI-agent namens jou je gezondheidsgegevens kan lezen, zoals stappen, hartslag, slaap en trainingen.";
+"NSHealthUpdateUsageDescription" = "R. Eto gebruikt schrijftoegang tot HealthKit zodat de AI-agent namens jou gezondheidsgegevens kan vastleggen, zoals stappen, gewicht en waterinname.";
+"NSContactsUsageDescription" = "R. Eto zoekt op verzoek mensen op naam. Gevonden gegevens kunnen worden gedeeld met je gekozen AI-aanbieder.";
+"NSAppleMusicUsageDescription" = "R. Eto gebruikt toegang tot je mediabibliotheek zodat de AI-agent namens jou in je muziekbibliotheek kan zoeken en het afspelen kan regelen.";
+"NSMicrophoneUsageDescription" = "R. Eto heeft toegang tot je microfoon nodig voor spraakinvoer in de chat.";
+"NSSpeechRecognitionUsageDescription" = "R. Eto gebruikt spraakherkenning om je stem om te zetten in tekstberichten.";
+"NSHomeKitUsageDescription" = "R. Eto gebruikt toegang tot HomeKit zodat de AI-agent namens jou je slimme accessoires in huis kan opvragen en bedienen.";
+"NSAlarmKitUsageDescription" = "R. Eto gebruikt AlarmKit zodat de AI-agent namens jou wekkers en timers kan instellen.";
+"NSLocalNetworkUsageDescription" = "De VM heeft netwerktoegang nodig voor SLIRP-netwerken.";
+"CFBundleName" = "R. Eto";

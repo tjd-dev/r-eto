@@ -1,0 +1,21 @@
+/* Info.plist permission strings — ไทย */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto ใช้ตำแหน่งของคุณเมื่องานต้องการ เช่น ตรวจสอบสภาพอากาศ ค้นหาสถานที่ใกล้เคียง หรือวางแผนเส้นทาง ตำแหน่งของคุณจะถูกส่งไปยังผู้ให้บริการ AI ที่คุณเลือกสำหรับการสนทนานั้นเท่านั้น";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "อนุญาตให้ R. Eto ใช้ตำแหน่งของคุณขณะที่งานทำงานอยู่ในเบื้องหลัง เช่น งานตามกำหนดเวลาที่ต้องใช้ตำแหน่งปัจจุบันของคุณ อย่างการเตือนสภาพอากาศ ตำแหน่งของคุณจะถูกส่งไปยังผู้ให้บริการ AI ที่คุณเลือกเท่านั้น";
+"NSCalendarsUsageDescription" = "R. Eto เข้าถึงปฏิทินเพื่อให้เอเจนต์ AI ดูตารางเวลา ตรวจสอบเวลาว่าง และสร้างกิจกรรมแทนคุณได้";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto เข้าถึงปฏิทินเพื่อให้เอเจนต์ AI ดูตารางเวลา ตรวจสอบเวลาว่าง และสร้างกิจกรรมแทนคุณได้";
+"NSRemindersUsageDescription" = "R. Eto เข้าถึงเตือนความจำเพื่อให้เอเจนต์ AI ค้นหาและสร้างรายการเตือนความจำแทนคุณได้";
+"NSRemindersFullAccessUsageDescription" = "R. Eto เข้าถึงเตือนความจำเพื่อให้เอเจนต์ AI ค้นหาและสร้างรายการเตือนความจำแทนคุณได้";
+"NSCameraUsageDescription" = "R. Eto ต้องการเข้าถึงกล้องเพื่อถ่ายรูปสำหรับการสนทนากับ AI";
+"NSPhotoLibraryUsageDescription" = "R. Eto สามารถค้นหารูปภาพและแนบไปกับแชทของคุณได้ คุณจำกัดการเข้าถึงเฉพาะรูปภาพที่เลือกได้";
+"NSPhotoLibraryAddUsageDescription" = "R. Eto ต้องการสิทธิ์ในการบันทึกวิดีโอและรูปภาพลงในคลังรูปภาพของคุณ";
+"NSHealthShareUsageDescription" = "R. Eto เข้าถึง HealthKit เพื่อให้เอเจนต์ AI อ่านข้อมูลสุขภาพ เช่น จำนวนก้าว อัตราการเต้นของหัวใจ การนอน และการออกกำลังกายแทนคุณได้";
+"NSHealthUpdateUsageDescription" = "R. Eto เขียนข้อมูลลง HealthKit เพื่อให้เอเจนต์ AI บันทึกข้อมูลสุขภาพ เช่น จำนวนก้าว น้ำหนัก และการดื่มน้ำแทนคุณได้";
+"NSContactsUsageDescription" = "R. Eto ค้นหารายชื่อตามชื่อเมื่อคุณขอ และอาจแชร์ผลการค้นหากับผู้ให้บริการ AI ที่คุณเลือก";
+"NSAppleMusicUsageDescription" = "R. Eto เข้าถึงคลังสื่อเพื่อให้เอเจนต์ AI ค้นหาคลังเพลงของคุณและควบคุมการเล่นได้";
+"NSMicrophoneUsageDescription" = "R. Eto ต้องการเข้าถึงไมโครโฟนสำหรับการป้อนข้อมูลด้วยเสียงในแชท";
+"NSSpeechRecognitionUsageDescription" = "R. Eto ใช้การรู้จำเสียงพูดเพื่อแปลงเสียงของคุณเป็นข้อความ";
+"NSHomeKitUsageDescription" = "R. Eto เข้าถึง HomeKit เพื่อให้เอเจนต์ AI ตรวจสอบและควบคุมอุปกรณ์สมาร์ทโฮมของคุณแทนคุณได้";
+"NSAlarmKitUsageDescription" = "R. Eto ใช้ AlarmKit เพื่อให้เอเจนต์ AI ตั้งนาฬิกาปลุกและตัวจับเวลาแทนคุณได้";
+"NSLocalNetworkUsageDescription" = "เครื่องเสมือนต้องการเข้าถึงเครือข่ายสำหรับการเชื่อมต่อแบบ SLIRP";
+"CFBundleName" = "R. Eto";

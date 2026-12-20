@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Čeština */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto použije tvou polohu, když ji úloha potřebuje, například ke zjištění počasí, hledání míst v okolí nebo plánování trasy. Tvoje poloha se odesílá pouze poskytovateli AI, kterého sis pro danou konverzaci zvolil.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Povol aplikaci R. Eto používat tvou polohu, zatímco úlohy běží na pozadí, například naplánované úlohy, které potřebují tvou aktuální polohu, jako připomínka počasí. Tvoje poloha se odesílá pouze poskytovateli AI, kterého sis zvolil.";
+"NSCalendarsUsageDescription" = "R. Eto používá přístup ke kalendáři, aby AI agent mohl tvým jménem zjišťovat tvůj program, ověřovat, kdy máš volno, a vytvářet události.";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto používá přístup ke kalendáři, aby AI agent mohl tvým jménem zjišťovat tvůj program, ověřovat, kdy máš volno, a vytvářet události.";
+"NSRemindersUsageDescription" = "R. Eto používá přístup k připomínkám, aby AI agent mohl tvým jménem vyhledávat a vytvářet připomínky.";
+"NSRemindersFullAccessUsageDescription" = "R. Eto používá přístup k připomínkám, aby AI agent mohl tvým jménem vyhledávat a vytvářet připomínky.";
+"NSCameraUsageDescription" = "R. Eto potřebuje přístup ke kameře, aby bylo možné pořizovat fotky pro konverzace s AI.";
+"NSPhotoLibraryUsageDescription" = "R. Eto může vyhledávat fotky a přikládat je k chatům. Přístup můžete omezit na vybrané fotky.";
+"NSPhotoLibraryAddUsageDescription" = "R. Eto potřebuje oprávnění k ukládání videí a obrázků do tvé fotoknihovny.";
+"NSHealthShareUsageDescription" = "R. Eto používá přístup k HealthKitu, aby AI agent mohl tvým jménem číst tvá zdravotní data, například kroky, tepovou frekvenci, spánek a cvičení.";
+"NSHealthUpdateUsageDescription" = "R. Eto používá přístup k zápisu do HealthKitu, aby AI agent mohl tvým jménem zaznamenávat zdravotní data, například kroky, hmotnost a příjem vody.";
+"NSContactsUsageDescription" = "R. Eto na požádání vyhledá lidi podle jména. Nalezené údaje může sdílet s vybraným poskytovatelem AI.";
+"NSAppleMusicUsageDescription" = "R. Eto používá přístup k mediální knihovně, aby AI agent mohl tvým jménem prohledávat tvou hudební knihovnu a ovládat přehrávání.";
+"NSMicrophoneUsageDescription" = "R. Eto potřebuje přístup k mikrofonu pro hlasové zadávání textu v konverzaci.";
+"NSSpeechRecognitionUsageDescription" = "R. Eto používá rozpoznávání řeči k převodu tvého hlasu na textové zprávy.";
+"NSHomeKitUsageDescription" = "R. Eto používá přístup k HomeKitu, aby AI agent mohl tvým jménem zjišťovat stav a ovládat příslušenství tvé chytré domácnosti.";
+"NSAlarmKitUsageDescription" = "R. Eto používá AlarmKit, aby AI agent mohl tvým jménem nastavovat budíky a časovače.";
+"NSLocalNetworkUsageDescription" = "Virtuální počítač potřebuje přístup k síti pro síťové připojení SLIRP.";
+"CFBundleName" = "R. Eto";

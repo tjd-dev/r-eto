@@ -1,0 +1,19 @@
+// ProviderCustomization.xcconfig
+//
+// Project-level base configuration (see BUILDING.md). Upstream ships only the
+// .example template, so Eto commits this file to carry its identity and
+// signing settings to every target.
+
+#include "Fork.xcconfig"
+
+// Only needed to sign in with Claude OAuth credentials (BUILDING.md).
+ANTHROPIC_OAUTH_IDENTIFIER_PROMPT =
+
+// Public client IDs for direct sign-in. See docs/connected-apps.md.
+// CI can also supply these as xcodebuild settings.
+ETO_GMAIL_CLIENT_ID = 967111924294-eiht16nft9vu3shtq2nnppt0c747tmap.apps.googleusercontent.com
+ETO_GMAIL_CALLBACK_SCHEME = com.googleusercontent.apps.967111924294-eiht16nft9vu3shtq2nnppt0c747tmap
+ETO_SLACK_CLIENT_ID =
+
+// Untracked per-machine overrides (gitignored).
+#include? "ProviderCustomization.local.xcconfig"

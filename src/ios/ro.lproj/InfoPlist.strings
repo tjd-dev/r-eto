@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Română */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto folosește locația ta atunci când o sarcină are nevoie de ea, de exemplu pentru a verifica vremea, a găsi locuri din apropiere sau a planifica un traseu. Locația ta este trimisă doar furnizorului AI pe care l-ai ales pentru acea conversație.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Permite aplicației R. Eto să folosească locația ta în timp ce sarcinile rulează în fundal, de exemplu sarcini programate care au nevoie de locația ta curentă, cum ar fi un memento despre vreme. Locația ta este trimisă doar furnizorului AI pe care l-ai ales.";
+"NSCalendarsUsageDescription" = "R. Eto accesează Calendarul pentru ca agentul AI să îți poată vedea programul, verifica disponibilitatea și crea evenimente în numele tău.";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto accesează Calendarul pentru ca agentul AI să îți poată vedea programul, verifica disponibilitatea și crea evenimente în numele tău.";
+"NSRemindersUsageDescription" = "R. Eto accesează Mementourile pentru ca agentul AI să poată căuta și crea mementouri în numele tău.";
+"NSRemindersFullAccessUsageDescription" = "R. Eto accesează Mementourile pentru ca agentul AI să poată căuta și crea mementouri în numele tău.";
+"NSCameraUsageDescription" = "R. Eto are nevoie de acces la cameră pentru a face fotografii folosite în conversațiile cu AI.";
+"NSPhotoLibraryUsageDescription" = "R. Eto poate căuta fotografii și le poate atașa conversațiilor. Poți limita accesul la fotografiile selectate.";
+"NSPhotoLibraryAddUsageDescription" = "R. Eto are nevoie de permisiune pentru a salva clipuri și imagini în biblioteca ta foto.";
+"NSHealthShareUsageDescription" = "R. Eto accesează HealthKit pentru ca agentul AI să poată citi date de sănătate precum pași, puls, somn și antrenamente în numele tău.";
+"NSHealthUpdateUsageDescription" = "R. Eto scrie în HealthKit pentru ca agentul AI să poată înregistra date de sănătate precum pași, greutate și consum de apă în numele tău.";
+"NSContactsUsageDescription" = "La cerere, R. Eto caută persoane după nume. Rezultatele pot fi partajate cu furnizorul de IA ales.";
+"NSAppleMusicUsageDescription" = "R. Eto accesează biblioteca media pentru ca agentul AI să poată căuta în biblioteca ta muzicală și controla redarea.";
+"NSMicrophoneUsageDescription" = "R. Eto are nevoie de acces la microfon pentru introducerea vocală în chat.";
+"NSSpeechRecognitionUsageDescription" = "R. Eto folosește recunoașterea vocală pentru a transforma vocea ta în mesaje text.";
+"NSHomeKitUsageDescription" = "R. Eto accesează HomeKit pentru ca agentul AI să poată verifica și controla dispozitivele smart home în numele tău.";
+"NSAlarmKitUsageDescription" = "R. Eto folosește AlarmKit pentru ca agentul AI să poată seta alarme și cronometre în numele tău.";
+"NSLocalNetworkUsageDescription" = "Mașina virtuală are nevoie de acces la rețea pentru conexiunile SLIRP.";
+"CFBundleName" = "R. Eto";

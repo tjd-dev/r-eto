@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Filipino */
+
+"NSLocationWhenInUseUsageDescription" = "Ginagamit ng R. Eto ang iyong lokasyon kapag kailangan ito ng isang task, gaya ng pagtingin sa lagay ng panahon, paghahanap ng mga lugar sa malapit, o pagpaplano ng ruta. Ipinapadala lang ang iyong lokasyon sa AI provider na pinili mo para sa usapang iyon.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Payagan ang R. Eto na gamitin ang iyong lokasyon habang tumatakbo ang mga task sa background, gaya ng mga naka-iskedyul na task na nangangailangan ng kasalukuyan mong lokasyon, tulad ng paalala sa lagay ng panahon. Ipinapadala lang ang iyong lokasyon sa AI provider na pinili mo.";
+"NSCalendarsUsageDescription" = "Ina-access ng R. Eto ang Kalendaryo para matingnan ng AI agent ang iyong iskedyul, masuri ang bakanteng oras, at makagawa ng mga event para sa iyo.";
+"NSCalendarsFullAccessUsageDescription" = "Ina-access ng R. Eto ang Kalendaryo para matingnan ng AI agent ang iyong iskedyul, masuri ang bakanteng oras, at makagawa ng mga event para sa iyo.";
+"NSRemindersUsageDescription" = "Ina-access ng R. Eto ang Reminders para makahanap at makagawa ang AI agent ng mga paalala para sa iyo.";
+"NSRemindersFullAccessUsageDescription" = "Ina-access ng R. Eto ang Reminders para makahanap at makagawa ang AI agent ng mga paalala para sa iyo.";
+"NSCameraUsageDescription" = "Kailangan ng R. Eto ng access sa camera para kumuha ng litrato para sa mga usapan sa AI.";
+"NSPhotoLibraryUsageDescription" = "Puwedeng maghanap at maglakip ng mga larawan ang R. Eto sa mga chat mo. Maaari mong limitahan ang access sa mga piling larawan.";
+"NSPhotoLibraryAddUsageDescription" = "Kailangan ng R. Eto ng pahintulot para mag-save ng mga video at larawan sa iyong Photo Library.";
+"NSHealthShareUsageDescription" = "Ina-access ng R. Eto ang HealthKit para mabasa ng AI agent ang datos ng kalusugan gaya ng hakbang, tibok ng puso, tulog, at workout para sa iyo.";
+"NSHealthUpdateUsageDescription" = "Nagsusulat ang R. Eto sa HealthKit para maitala ng AI agent ang datos ng kalusugan gaya ng hakbang, timbang, at inom ng tubig para sa iyo.";
+"NSContactsUsageDescription" = "Kapag hiniling mo, naghahanap ang R. Eto ng mga tao ayon sa pangalan. Maaaring ibahagi ang mga resulta sa pinili mong AI provider.";
+"NSAppleMusicUsageDescription" = "Ina-access ng R. Eto ang media library para makapaghanap ang AI agent sa iyong music library at makontrol ang pag-playback.";
+"NSMicrophoneUsageDescription" = "Kailangan ng R. Eto ng access sa mikropono para sa voice input sa chat.";
+"NSSpeechRecognitionUsageDescription" = "Gumagamit ang R. Eto ng speech recognition para gawing text message ang iyong boses.";
+"NSHomeKitUsageDescription" = "Ina-access ng R. Eto ang HomeKit para masuri at makontrol ng AI agent ang iyong mga smart home device para sa iyo.";
+"NSAlarmKitUsageDescription" = "Gumagamit ang R. Eto ng AlarmKit para makapag-set ang AI agent ng mga alarm at timer para sa iyo.";
+"NSLocalNetworkUsageDescription" = "Kailangan ng virtual machine ng access sa network para sa mga koneksyong SLIRP.";
+"CFBundleName" = "R. Eto";

@@ -1,0 +1,21 @@
+/* Info.plist permission strings — Bahasa Indonesia */
+
+"NSLocationWhenInUseUsageDescription" = "R. Eto menggunakan lokasi Anda saat suatu tugas memerlukannya, misalnya untuk memeriksa cuaca, mencari tempat terdekat, atau merencanakan rute. Lokasi Anda hanya dikirim ke penyedia AI yang Anda pilih untuk percakapan tersebut.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Izinkan R. Eto menggunakan lokasi Anda saat tugas berjalan di latar belakang, misalnya tugas terjadwal yang memerlukan lokasi Anda saat ini, seperti pengingat cuaca. Lokasi Anda hanya dikirim ke penyedia AI yang Anda pilih.";
+"NSCalendarsUsageDescription" = "R. Eto mengakses Kalender agar agen AI dapat melihat jadwal Anda, memeriksa waktu luang, dan membuat acara atas nama Anda.";
+"NSCalendarsFullAccessUsageDescription" = "R. Eto mengakses Kalender agar agen AI dapat melihat jadwal Anda, memeriksa waktu luang, dan membuat acara atas nama Anda.";
+"NSRemindersUsageDescription" = "R. Eto mengakses Pengingat agar agen AI dapat mencari dan membuat pengingat atas nama Anda.";
+"NSRemindersFullAccessUsageDescription" = "R. Eto mengakses Pengingat agar agen AI dapat mencari dan membuat pengingat atas nama Anda.";
+"NSCameraUsageDescription" = "R. Eto memerlukan akses kamera untuk mengambil foto yang digunakan dalam percakapan AI.";
+"NSPhotoLibraryUsageDescription" = "R. Eto dapat mencari foto dan melampirkannya ke obrolan Anda. Anda dapat membatasi akses ke foto tertentu.";
+"NSPhotoLibraryAddUsageDescription" = "R. Eto memerlukan izin untuk menyimpan video dan gambar ke Galeri Foto Anda.";
+"NSHealthShareUsageDescription" = "R. Eto mengakses HealthKit agar agen AI dapat membaca data kesehatan seperti langkah, detak jantung, tidur, dan olahraga atas nama Anda.";
+"NSHealthUpdateUsageDescription" = "R. Eto menulis ke HealthKit agar agen AI dapat mencatat data kesehatan seperti langkah, berat badan, dan asupan air atas nama Anda.";
+"NSContactsUsageDescription" = "R. Eto mencari orang berdasarkan nama saat Anda memintanya. Hasilnya dapat dibagikan kepada penyedia AI pilihan Anda.";
+"NSAppleMusicUsageDescription" = "R. Eto mengakses pustaka media agar agen AI dapat menelusuri koleksi musik Anda dan mengatur pemutaran.";
+"NSMicrophoneUsageDescription" = "R. Eto memerlukan akses mikrofon untuk input suara dalam percakapan.";
+"NSSpeechRecognitionUsageDescription" = "R. Eto menggunakan pengenalan suara untuk mengubah ucapan Anda menjadi pesan teks.";
+"NSHomeKitUsageDescription" = "R. Eto mengakses HomeKit agar agen AI dapat memeriksa dan mengontrol perangkat rumah pintar Anda atas nama Anda.";
+"NSAlarmKitUsageDescription" = "R. Eto menggunakan AlarmKit agar agen AI dapat menyetel alarm dan pengatur waktu atas nama Anda.";
+"NSLocalNetworkUsageDescription" = "Mesin virtual memerlukan akses jaringan untuk koneksi jaringan SLIRP.";
+"CFBundleName" = "R. Eto";

@@ -1,0 +1,25 @@
+// ProviderCustomization.xcconfig.example
+//
+// Template for build-time customization values. Copy this file to
+// ProviderCustomization.xcconfig (same directory) and fill in the values below,
+// then set the Minis target's base configuration to ProviderCustomization.xcconfig
+// (Project > Info > Configurations) if it is not already.
+//
+// Leaving a value empty is allowed for building; the app fails at runtime the
+// first time that value is actually needed.
+
+// Only needed to sign in with Claude OAuth credentials (API keys do not need
+// it). Requests authenticated with OAuth must open their system prompt with
+// the identifying line Claude Code itself sends, or the endpoint rejects
+// them. We ship no value — supply your own. Other open-source projects
+// talking to the same endpoint declare the same identifier, e.g.
+// https://github.com/Wei-Shaw/claude-relay-service
+ANTHROPIC_OAUTH_IDENTIFIER_PROMPT =
+
+// Optional public OAuth client IDs for the Connected Apps sign-in buttons.
+// Google requires an iOS client for this bundle ID marked for AI agent use.
+// Slack requires a Marketplace or internal app with PKCE enabled and
+// http://localhost:54546/callback registered. Never include client secrets.
+ETO_GMAIL_CLIENT_ID =
+ETO_GMAIL_CALLBACK_SCHEME =
+ETO_SLACK_CLIENT_ID =

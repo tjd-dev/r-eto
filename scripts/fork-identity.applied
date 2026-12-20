@@ -1,0 +1,11 @@
+# Written by scripts/fork-identity.sh --apply: the identity last applied, so a
+# later change to fork.conf can find and rewrite the old values. Do not edit.
+FORK_DISPLAY_NAME="R. Eto"
+FORK_APP_ID="dev.tjd.eto"
+FORK_APP_GROUP="group.dev.tjd.eto"
+FORK_BUNDLE_PREFIX="dev.tjd"
+FORK_URL_SCHEME="eto"
+FORK_SOURCE_URL="https://github.com/tjd-dev/minions"
+FORK_ISSUES_NEW_URL="https://github.com/tjd-dev/minions/issues/new"
+FORK_SUPPORT_EMAIL="support@tjd.dev"
+FORK_PRIVACY_URL="https://eto.tjd.dev/privacy"
