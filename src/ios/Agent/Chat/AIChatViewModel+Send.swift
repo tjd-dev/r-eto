@@ -188,7 +188,7 @@ extension AIChatViewModel {
             }
         }
 
-        if !programmaticSilentTurn {
+        if !programmaticSilentTurn && !turnFromWalkie {
             Haptics.impact(.light)
         }
         autoRetryAttempt = 0

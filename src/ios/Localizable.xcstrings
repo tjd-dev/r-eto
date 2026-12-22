@@ -4,9 +4,6 @@
     "" : {
 
     },
-    " · Unread" : {
-
-    },
     "—" : {
       "localizations" : {
         "de" : {
@@ -49862,9 +49859,6 @@
         }
       }
     },
-    "Agree & Use Claude" : {
-
-    },
     "AI Data Sharing Notice" : {
       "localizations" : {
         "ar" : {
@@ -77951,6 +77945,9 @@
         }
       }
     },
+    "Both are optional. Change them in Settings → Logs." : {
+
+    },
     "Browse" : {
       "localizations" : {
         "ar" : {
@@ -80453,6 +80450,9 @@
           }
         }
       }
+    },
+    "By continuing, you allow R. Eto to send your messages, chat history, attachments and tool results directly to Anthropic. You can change this anytime in Settings." : {
+
     },
     "By model" : {
       "extractionState" : "manual",
@@ -83533,6 +83533,9 @@
         }
       }
     },
+    "Cancel Recording" : {
+
+    },
     "Cancel scheduled task" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -83980,6 +83983,9 @@
         }
       }
     },
+    "Cancel Transcription" : {
+
+    },
     "Cancel with a reason / do this instead" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -84131,7 +84137,6 @@
     },
     "Cancelled" : {
       "comment" : "Download cancelled by user",
-      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -86412,6 +86417,9 @@
           }
         }
       }
+    },
+    "Change Playback Speed" : {
+
     },
     "Change the assistant's name, icon and personality" : {
       "extractionState" : "manual",
@@ -96045,6 +96053,9 @@
     "Claude Sonnet 5" : {
 
     },
+    "Claude writes every reply during this beta. No account or API key needed." : {
+
+    },
     "Clean Up" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -101760,6 +101771,9 @@
           }
         }
       }
+    },
+    "Close Walkie-Talkie" : {
+
     },
     "Closing a tab" : {
       "extractionState" : "manual",
@@ -123919,6 +123933,9 @@
           }
         }
       }
+    },
+    "Couldn’t save the reporting change. Check available storage and try again." : {
+
     },
     "Couldn’t Save Your Assistant" : {
 
@@ -147606,6 +147623,9 @@
         }
       }
     },
+    "Dismiss Keyboard" : {
+
+    },
     "Dismissed %lld tasks" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -165132,6 +165152,9 @@
         }
       }
     },
+    "Eto checks for missed actions on this device. Reports exclude chats, recordings, tool results and logs." : {
+
+    },
     "Eto is browsing" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -176359,6 +176382,9 @@
         }
       }
     },
+    "Feature, issue type, rough timing, software versions and a random report ID. I keep reports for up to 14 days." : {
+
+    },
     "Feedback" : {
       "localizations" : {
         "ar" : {
@@ -181265,6 +181291,9 @@
           }
         }
       }
+    },
+    "Finish editing to talk" : {
+
     },
     "Finish the setup in the new window, then press Check Again." : {
       "extractionState" : "manual",
@@ -195901,6 +195930,9 @@
         }
       }
     },
+    "Help improve R. Eto" : {
+
+    },
     "Hidden" : {
       "comment" : "Voice shadow disabled badge",
       "localizations" : {
@@ -198567,9 +198599,6 @@
         }
       }
     },
-    "Hold the microphone or pull down to talk. Typed messages and regular dictation stay silent." : {
-
-    },
     "Hold to talk" : {
 
     },
@@ -200907,6 +200936,9 @@
           }
         }
       }
+    },
+    "I rely on diagnostics to fix crashes, freezes and actions Eto misses." : {
+
     },
     "I Understand & Agree" : {
       "localizations" : {
@@ -221151,6 +221183,9 @@
           }
         }
       }
+    },
+    "Last sent %@ ago" : {
+
     },
     "Last Session" : {
       "extractionState" : "stale",
@@ -245135,6 +245170,7 @@
       }
     },
     "Mode" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -245357,9 +245393,6 @@
           }
         }
       }
-    },
-    "Model and Reasoning" : {
-
     },
     "Model Details" : {
       "localizations" : {
@@ -248704,6 +248737,7 @@
       }
     },
     "More Models…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -282603,6 +282637,9 @@
         }
       }
     },
+    "On-device logging" : {
+
+    },
     "On, muted" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -287146,6 +287183,9 @@
         }
       }
     },
+    "Open Walkie-Talkie at the top of a chat, then hold the microphone to talk. Typed messages and regular dictation stay silent." : {
+
+    },
     "Open with System Player" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -289473,6 +289513,9 @@
           }
         }
       }
+    },
+    "Optional app diagnostics" : {
+
     },
     "Optional description" : {
       "extractionState" : "stale",
@@ -303276,6 +303319,9 @@
           }
         }
       }
+    },
+    "Powered by Claude" : {
+
     },
     "Pre-v2 messages stay on this device only. Requesting migration uploads them to iCloud so other devices can download. Once finished, this device's old v1 zone is freed." : {
       "extractionState" : "manual",
@@ -319269,6 +319315,9 @@
         }
       }
     },
+    "R. Eto Source Code" : {
+
+    },
     "R. Eto stores your conversations, files, and preferences on your device. If you enable iCloud sync or backup, the data you choose is also stored in your iCloud account." : {
 
     },
@@ -329658,6 +329707,9 @@
         }
       }
     },
+    "Recommended during the beta" : {
+
+    },
     "Recommended Setup" : {
 
     },
@@ -332474,6 +332526,9 @@
           }
         }
       }
+    },
+    "Release to send · ↑ Cancel" : {
+
     },
     "Release to send · Slide up to cancel" : {
 
@@ -339432,6 +339487,12 @@
           }
         }
       }
+    },
+    "Reports contain the affected part of the app, issue category, duration range when available, app build, major OS version and a random report ID. Logs and stack traces stay out of these reports." : {
+
+    },
+    "Reports exclude your requests, replies, voice recordings, tool arguments, results, and home or accessory names. Cloudflare processes network information to deliver and protect reports. Tim keeps reports for up to 14 days. Turn sharing off to stop sending and clear pending reports." : {
+
     },
     "Request Desktop Site" : {
       "extractionState" : "stale",
@@ -362534,6 +362595,9 @@
     "Save chats and memory once when setup finishes. No backup password or account credentials." : {
 
     },
+    "Save console output on this device for troubleshooting. Logs can contain personal details. Review them before sharing." : {
+
+    },
     "Save Current as a Copy, Then Undo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -362556,6 +362620,9 @@
           }
         }
       }
+    },
+    "Save Detailed Logs" : {
+
     },
     "Save DNS Servers" : {
       "extractionState" : "manual",
@@ -372269,6 +372336,9 @@
         }
       }
     },
+    "Send Tim Dolan reports about errors, crashes, freezes and missed actions. Eto checks for missed actions on your device. Reports include the issue type, timing and software versions. They exclude messages, recordings, logs and stack traces." : {
+
+    },
     "Send to %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -372362,6 +372432,9 @@
       }
     },
     "Send to this thread" : {
+
+    },
+    "Send Voice Message" : {
 
     },
     "Send with API Keys" : {
@@ -378497,6 +378570,12 @@
         }
       }
     },
+    "Share App Diagnostics" : {
+
+    },
+    "Share App Diagnostics is off by default. You can turn it on during setup or in Settings → Logs to tell Tim Dolan about errors, crashes, freezes and missed actions. Eto checks short requests and replies on your device to flag possible missed actions." : {
+
+    },
     "Share Chat…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -382652,6 +382731,9 @@
           }
         }
       }
+    },
+    "Show Browser Controls" : {
+
     },
     "Show Chat Title" : {
       "extractionState" : "stale",
@@ -396789,6 +396871,9 @@
     "Speak on Device" : {
 
     },
+    "Speak Replies" : {
+
+    },
     "Speak Responses" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -401215,6 +401300,9 @@
           }
         }
       }
+    },
+    "Start Recording" : {
+
     },
     "Start Restore" : {
       "extractionState" : "manual",
@@ -406195,6 +406283,9 @@
         }
       }
     },
+    "Stop Speaking" : {
+
+    },
     "Stop sub agents" : {
       "comment" : "VoiceOver label for the stop button while only background sub agents are running"
     },
@@ -410434,6 +410525,9 @@
           }
         }
       }
+    },
+    "Swap %@" : {
+
     },
     "Swipe a backup left to delete it. Deleted backup files cannot be recovered." : {
       "extractionState" : "manual",
@@ -455043,9 +455137,6 @@
         }
       }
     },
-    "Toggle Sidebar" : {
-
-    },
     "Toggle takes effect on next app launch." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -473890,9 +473981,6 @@
         }
       }
     },
-    "Use Claude Sonnet 5" : {
-
-    },
     "Use Default" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -474742,6 +474830,9 @@
           }
         }
       }
+    },
+    "Use My Own Provider" : {
+
     },
     "Use of an organization, enterprise, or production account is strongly discouraged. Please sign in with a personal account whose loss you are prepared to accept." : {
       "extractionState" : "manual",
@@ -486845,6 +486936,9 @@
         }
       }
     },
+    "Waiting for chat…" : {
+
+    },
     "Waiting for network" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -487715,6 +487809,12 @@
         }
       }
     },
+    "Waiting to send: %lld" : {
+
+    },
+    "Walkie-Talkie" : {
+
+    },
     "Warm" : {
 
     },
@@ -488556,6 +488656,26 @@
         }
       }
     },
+    "What can I use instead of %@ in %@ for %lld servings?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "What can I use instead of %1$@ in %2$@ for %3$lld servings?"
+          }
+        }
+      }
+    },
+    "What can I use instead of %@ in %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "What can I use instead of %1$@ in %2$@?"
+          }
+        }
+      }
+    },
     "What changed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -488935,6 +489055,9 @@
         }
       }
     },
+    "What stays private" : {
+
+    },
     "What text should Eto store?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -489188,6 +489311,9 @@
           }
         }
       }
+    },
+    "What Tim Dolan receives" : {
+
     },
     "What to send" : {
       "extractionState" : "manual",
@@ -489634,25 +489760,25 @@
         }
       }
     },
-    "When a chat nears its model's context limit, compact older messages into a summary and send without asking. Off by default: R. Eto asks first. The \"Compact & Enable Auto-Compact\" button turns this on." : {
+    "When a chat nears its model's context limit, compact older messages into a summary and send without asking. Turn this off to ask before sending. You can still read the original messages." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When a chat nears its model's context limit, compact older messages into a summary and send without asking. Off by default: R. Eto asks first. The \"Compact & Enable Auto-Compact\" button turns this on."
+            "value" : "When a chat nears its model's context limit, compact older messages into a summary and send without asking. Turn this off to ask before sending. You can still read the original messages."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对话接近模型的上下文上限时，直接把较早的消息压缩成摘要并发送，不再询问。默认关闭：R. Eto 会先询问。「压缩并开启自动压缩」按钮会打开此项。"
+            "value" : "对话接近模型的上下文上限时，直接把较早的消息压缩成摘要并发送，不再询问。关闭后，发送前会先询问。你仍可阅读原始消息。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "對話接近模型的上下文上限時，直接把較早的訊息壓縮成摘要並傳送，不再詢問。預設關閉：R. Eto 會先詢問。「壓縮並開啟自動壓縮」按鈕會打開此項。"
+            "value" : "對話接近模型的上下文上限時，直接把較早的訊息壓縮成摘要並傳送，不再詢問。關閉後，傳送前會先詢問。你仍可閱讀原始訊息。"
           }
         }
       }
@@ -492549,13 +492675,7 @@
     "When you ask a question, relevant messages may be shared with your AI provider." : {
 
     },
-    "When you ask for help, relevant details may be sent to your selected AI provider. Manage app connections in R. Eto Settings and device permissions in iOS Settings." : {
-
-    },
     "When you use an AI provider, R. Eto may send it the following information to answer your request." : {
-
-    },
-    "When you use Claude, R. Eto sends your messages, chat history, attachments and tool results directly to Anthropic. Apple verifies this installation. No account or API key is needed. Turn this off to use your own provider." : {
 
     },
     "Whether to proceed is your decision, and you accept the risk of doing so." : {
@@ -499348,6 +499468,9 @@
         }
       }
     },
+    "You can separately save detailed logs on your device. They can include personal information. R. Eto excludes them from automatic diagnostic reports. Review, export or delete them in Settings → Logs." : {
+
+    },
     "You choose what to keep, and what to do where it differs from this device, on the next page." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -500021,6 +500144,9 @@
           }
         }
       }
+    },
+    "Your AI provider may receive relevant details when you ask for help. Manage app connections in R. Eto Settings and device permissions in iOS Settings." : {
+
     },
     "Your answer" : {
       "extractionState" : "manual",

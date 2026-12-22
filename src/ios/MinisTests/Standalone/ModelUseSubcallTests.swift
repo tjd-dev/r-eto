@@ -403,7 +403,7 @@ if [cli, bridge, oai, gem, think].contains(where: { $0.isEmpty }) {
     check("the CLI default no longer asserts an identity",
           !cli.contains("systemPrompt = @\"You are Minis"))
     check("the CLI default is the calling-context text",
-          cli.contains("@\"You are being invoked as a sub-agent inside an app called Minis. \""))
+          cli.contains("@\"You are being invoked as a sub-agent inside an app called R. Eto. \""))
     check("…and says it is not the model's identity", cli.contains("This is the calling environment, not your identity"))
     check("the default is only injected when systemPrompt is nil", cli.contains("if (!systemPrompt) {\n        systemPrompt = @\"You are being invoked"))
     check("--system-file is read only when --system is absent", cli.contains("if (systemFile && !systemPrompt) {"))

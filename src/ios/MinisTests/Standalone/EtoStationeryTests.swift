@@ -22,13 +22,13 @@ func fallback(_ text: String) {
 let examples = EtoStationery.instructions.split(separator: "\n").filter { $0.hasPrefix("{") }.map(String.init)
 precondition(examples.count == 6)
 let cards = examples.map { card(fence($0)) }
-guard case .recipe(let summary, let ingredients, let steps) = cards[0].content,
+guard case .recipe(let summary, let servings, let ingredients, let steps) = cards[0].content,
       case .reminder(let due, let notes) = cards[1].content,
       case .table(let columns, let rows) = cards[2].content,
       case .calendar(let events) = cards[3].content,
       case .abstract(_, _, let findings, _) = cards[4].content,
       case .chart(.line, let unit, let points) = cards[5].content else { fatalError("Examples out of sync") }
-precondition(summary != nil && ingredients.count == 1 && steps.count == 1)
+precondition(summary != nil && servings == 1 && ingredients.count == 1 && steps.count == 1)
 precondition(due != nil && notes != nil && columns.count == rows[0].count)
 precondition(events[0].location == "Office" && findings == "Results")
 precondition(unit == "km" && points.map(\.label) == ["Mon", "Tue"] && points.map(\.value) == [2, 4])
@@ -64,6 +64,13 @@ fallback(fence(reminder + String(repeating: " ", count: 16_384)))
 print("PASS persistence, links, streams, ordinary Markdown and unsupported payloads")
 
 fallback(fence(#"{"type":"recipe","title":"Soup","ingredients":[],"steps":["Stir"]}"#))
+func soup(_ servings: String) -> String {
+    fence(#"{"type":"recipe","title":"Soup"\#(servings),"ingredients":["Water"],"steps":["Stir"]}"#)
+}
+// Cards saved before the dial existed have no servings.
+guard case .recipe(_, nil, _, _) = card(soup("")).content,
+      case .recipe(_, 4, _, _) = card(soup(#","servings":"4""#)).content else { fatalError("Servings") }
+for invalid in ["0", "101", "2.5", "true", "null", #""a few""#] { fallback(soup(#","servings":\#(invalid)"#)) }
 fallback(fence(#"{"type":"calendar","title":"Today","events":[{"name":"A","when":"9 AM"},{"name":"B"}]}"#))
 fallback(fence(#"{"type":"abstract","title":"A","findings":"Results"}"#))
 fallback(fence(#"{"type":"table","title":"A","columns":["B","C"],"rows":[["1"]]}"#))

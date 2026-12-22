@@ -7,6 +7,17 @@ enum EtoBottomBar {
     static let verticalInset: CGFloat = 8
 }
 
+/// Report the actual rail adjustment, including voice and transcript editing,
+/// to the other column in this window. An absent composer has no adjustment.
+struct EtoComposerOffsetKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+extension EnvironmentValues {
+    @Entry var etoSidebarSearchFocused = false
+}
+
 /// Reserve enough space for the browser controls and for a usable composer.
 /// A narrow regular window can still show the browser on its own.
 struct EtoBrowserLayout {
@@ -92,8 +103,9 @@ struct EtoBrowserCanvas<Page: View>: ViewModifier {
             page()
                 .frame(width: layout.canvasWidth)
                 .animation(nil, value: layout.canvasWidth)
+                // Only the document is clipped. The system toolbar sits
+                // outside this width in the Duo's trailing safe area.
                 .frame(width: layout.canvasWidth, alignment: .trailing)
-                .clipped()
         } else {
             // A single pane has no divider to mask. Leave its wallpaper and
             // system toolbar free to extend outside the content safe area.

@@ -166,6 +166,15 @@ extension AIChatView {
         )
     }
 
+    // The Duo overlay has no navigation bar behind it. Keep just the title
+    // and model warning legible while the transcript scrolls past.
+    var floatingChatTitle: some View {
+        titleView
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .floatingGlass(Capsule())
+    }
+
     private var titleView: some View {
         let problem = etoModelProblem  // [fork-models]
         let legacyLayout = !ProcessInfo.processInfo.isiOSAppOnMac && {

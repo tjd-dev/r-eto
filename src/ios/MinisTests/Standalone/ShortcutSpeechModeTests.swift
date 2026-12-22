@@ -132,9 +132,9 @@ check("cloud enqueue bypasses the persisted switch only for an 'on' turn",
       unit.contains("ignoreGlobalSwitch: turnSpeechOverride == .on"))
 check("feedDynamicTTS (stream + end flush) is gated by canSpeakNow",
       (between(speech, "func feedDynamicTTS(", "// System path") ?? "").contains("guard canSpeakNow else"))
-check("player keeps its global check unless told otherwise",
+check("player requires the feature flag even for explicit overrides",
       player.contains("ignoreGlobalSwitch: Bool = false")
-      && player.contains("guard ignoreGlobalSwitch || VoiceOutputPreferences.isEnabled"))
+      && player.contains("guard EtoSpeaking.enabled, ignoreGlobalSwitch || VoiceOutputPreferences.isEnabled"))
 check("streaming TTS entry reads the per-turn decision, not the raw switch",
       sse.contains("let liveSpeak = await MainActor.run { self.turnWantsReplySpeech }")
       && !sse.contains("let liveSpeak = await MainActor.run { self.speakEnabled }"))

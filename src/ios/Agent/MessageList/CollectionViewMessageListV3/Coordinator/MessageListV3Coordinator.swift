@@ -46,7 +46,6 @@ extension CollectionViewMessageListV3 {
         var onForceSync: (() -> Void)?
         var onShareMessages: ((UUID) -> Void)?
         var maxContentWidth: CGFloat = 0
-        var lastInputFocused: Bool = false
 
         #if DEBUG
         deinit {

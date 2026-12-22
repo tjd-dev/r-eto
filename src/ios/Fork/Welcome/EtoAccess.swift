@@ -315,7 +315,7 @@ struct EtoAccessChoices: View {
                 Button { access.request(service) } label: {
                     Text(status == .limited ? "Limited" : status == .settings ? "Settings" : "Connect").font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(.tint.opacity(0.10), in: Capsule())
+                        .background(EtoPalette.accentWashColor.opacity(0.10), in: Capsule())
                         .frame(minHeight: 44)
                 }
                 .disabled(access.pending != nil)

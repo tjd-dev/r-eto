@@ -9,11 +9,19 @@ func source(_ path: String) throws -> String {
     try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
 }
 let welcome = try source("Fork/Welcome/EtoWelcome.swift")
-guard let stepStart = welcome.range(of: "    private enum Step: CaseIterable"),
-      let stepEnd = welcome.range(of: "    @State private var step:") else {
+guard let stepStart = welcome.range(of: "struct EtoWelcome: View {"),
+      let stepEnd = welcome.range(of: "    @State private var step: Step") else {
     fatalError("Could not locate onboarding steps")
 }
-let steps = welcome[stepStart.lowerBound..<stepEnd.lowerBound]
+let steps = welcome[stepStart.upperBound..<stepEnd.upperBound]
+let choices = try source("Fork/Diagnostics/EtoToolReportingChoice.swift")
+precondition(welcome.components(separatedBy: "EtoDiagnosticsSetup()").count == 2)
+precondition(welcome.components(separatedBy: "go(.diagnostics)").count == 3)
+precondition(welcome.contains("if diagnosticsOnly { finish() } else { go(.access) }"))
+precondition(choices.contains("reports.setEnabled($0)") && choices.contains("$logging.isEnabled"))
+precondition(!choices.contains("setEnabled(true)") && !choices.contains("logging.isEnabled = true"))
+print("PASS both Claude choices lead to optional diagnostics, separate from device logging")
+
 let soul = try source("Agent/Session/SoulStore.swift")
 let calendar = try source("Fork/Welcome/EtoCalendar.swift")
 let profile = try source("Fork/Welcome/EtoProfile.swift")
@@ -25,24 +33,41 @@ guard let first = soul.range(of: "struct SoulMetadata: Equatable"),
 let script = """
 import Foundation
 enum EtoFriends { static var supported = false }
+@propertyWrapper struct State<Value> {
+    var wrappedValue: Value
+    init(initialValue: Value) { wrappedValue = initialValue }
+}
 struct Flow {
 \(steps)
-    private var step: Step = .welcome
+    func checkStart(upgrading: Bool) {
+        precondition(diagnosticsOnly == upgrading)
+        precondition(step == (upgrading ? .diagnostics : .welcome))
+    }
     mutating func check(supported: Bool) {
         EtoFriends.supported = supported
         step = .profile
-        precondition(steps.count == (supported ? 5 : 4))
+        precondition(steps.count == (supported ? 6 : 5))
         step = steps[stepIndex + 1]
         if supported {
             precondition(step == .claude)
-            step = .access
+            step = steps[stepIndex + 1]
         }
+        precondition(step == .diagnostics)
+        step = steps[stepIndex + 1]
         precondition(step == .access && stepIndex == steps.count - 1)
+        step = steps[stepIndex - 1]
+        precondition(step == .diagnostics)
         step = steps[stepIndex - 1]
         precondition(step == (supported ? .claude : .profile))
     }
 }
-var flow = Flow()
+let previous = Flow.diagnosticsRevision - 1
+Flow(completedRevision: previous) {}.checkStart(upgrading: true)
+Flow(completedRevision: previous - 1) {}.checkStart(upgrading: false)
+Flow(revisiting: true, completedRevision: previous) {}.checkStart(upgrading: false)
+var flow = Flow {}
+flow.checkStart(upgrading: false)
+print("PASS only upgrades from the previous setup skip straight to diagnostics")
 flow.check(supported: false)
 flow.check(supported: true)
 print("PASS Claude disclosure appears once on supported devices and Back follows the visible steps")

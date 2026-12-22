@@ -260,7 +260,11 @@ extension AIChatViewModel {
         }
 
         if etoChecklistAvailable { tools.append(EtoTodos.tool) }
-        return coordinatesEtoWork ? tools.compactMap(EtoHandoff.coordinatorTool) : tools
+        if coordinatesEtoWork { tools.append(EtoThreadRecall.tool) }
+        if coordinatesEtoWork { tools = tools.compactMap(EtoHandoff.coordinatorTool) }
+        if libraryThread != nil { tools.append(EtoLibrary.tool) }
+        if etoBoard.active && !isHelper && remoteDeviceId == nil { tools.append(EtoBoard.tool) }
+        return tools
     }
 
 }

@@ -46,6 +46,9 @@ extension AIChatView {
         // glass as a plain toolbar icon (fixes the earlier capsule).
         return ChatTrailingMenuButton(
             inComposer: etoComposerNavigation,
+            railDestinations: chatUsesVerticalBar && showsFloatingEto && etoBrowser?.isWide == false,
+            onTodos: { [composerActions] in _ = composerActions.send(.menu(.openTodos)) },
+            onBoard: { [composerActions] in _ = composerActions.send(.menu(.openBoard)) },
             messagesEmpty: vm.messages.isEmpty,
             hasSession: vm.sessionId != nil,
             isForcePulling: isForcePulling,
@@ -107,6 +110,13 @@ extension AIChatView {
         case .forcePull: showForcePullConfirm = true
         case .openTerminal: showTerminal = true
         case .openBrowser: openEtoBrowser()
+        case .openBoard:
+            if !composerActions.send(.openBoard) {
+                MinisToast.show(AppLocalized("Open an unlocked local chat first"), systemImage: "lock")
+            }
+        case .openTodos:
+            inputFocused = false
+            showRailTodos = true
         case .browseFiles: showFileBrowser = true
         case .skills: showSessionSkills = true
         case .mcps: showSessionMCPs = true

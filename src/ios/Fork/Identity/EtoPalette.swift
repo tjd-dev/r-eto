@@ -92,9 +92,13 @@ enum EtoPalette {
     static let butter = EtoRGB(hex: 0xF4C95D)
     static let ultramarine = EtoRGB(hex: 0x4166F5)
 
-    /// The app accent (Eto blue) and its dark-appearance lift.
-    static let accent = ultramarine
-    static let accentDark = EtoRGB(hex: 0x5E7FFF)
+    /// The app accent: the blue of an unvisited link in early browsers. The
+    /// marks keep `ultramarine`, which the app icon is drawn in. On black, link
+    /// blue is too dim for text, so dark uses the web-safe #3366FF.
+    static let accent = EtoRGB(hex: 0x0000EE)
+    static let accentDark = EtoRGB(hex: 0x3366FF)
+    /// For pale fills. A wash of `accent` itself turns lavender on white.
+    static let accentWash = EtoRGB(hex: 0x0080FF)
 
     /// The icon plate, top to bottom.
     static let plateLightTop = white

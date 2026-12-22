@@ -107,7 +107,7 @@ struct EtoBrowserStart: View {
             .frame(maxWidth: 640, alignment: .leading)
             .padding(.horizontal, 22)
             .padding(.top, 52)
-            .padding(.bottom, 24)
+            .padding(.bottom, EtoBottomBar.height + 2 * EtoBottomBar.verticalInset + 12)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)

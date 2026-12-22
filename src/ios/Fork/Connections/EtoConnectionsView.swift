@@ -67,7 +67,7 @@ struct EtoConnectionsView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.tint)
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(.tint.opacity(0.10), in: Capsule())
+                        .background(EtoPalette.accentWashColor.opacity(0.10), in: Capsule())
                         .frame(minHeight: 44)
                 }
             }

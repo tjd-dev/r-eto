@@ -94,7 +94,7 @@ extension ContentView {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(dropTargetFolderId == Self.dateHeaderDropKey(group.label) ? Color.accentColor.opacity(0.18) : Color.clear)
+                    .fill(dropTargetFolderId == Self.dateHeaderDropKey(group.label) ? EtoPalette.accentWashColor.opacity(0.18) : Color.clear)
             )
             // Dropping on a date-bucket header moves the sessions OUT of any
             // folder — the drag gesture works both directions, otherwise

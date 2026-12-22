@@ -170,7 +170,7 @@ private struct EtoWalkieGlow: View {
         let strength = samples.suffix(6).map(\.magnitude).max() ?? 0
         let still = reduceMotion
         let solid = reduceTransparency
-        let blue = EtoPalette.color(.ultramarine, scheme)
+        let blue = EtoPalette.accentColor
         let teal = EtoPalette.color(.lagoon, scheme)
         let gold = EtoPalette.color(.butter, scheme)
         Canvas { context, size in
@@ -214,12 +214,100 @@ private struct EtoWalkieGlow: View {
     }
 }
 
-/// A row in the measured composer, leaving the draft and the chat interactive.
+/// A floating control lets the transcript and keyboard keep their positions.
+struct EtoFloatingWalkie: View {
+    let walkie: EtoWalkie
+    let actions: ComposerActionChannel
+    let available: Bool
+    let hasDraft: Bool
+    let close: () -> Void
+    @State private var position: CGFloat = 0
+    @GestureState private var drag: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        GeometryReader { bounds in
+            let top = min(92, max(12, bounds.size.height - 174))
+            let range = max(0, bounds.size.height - top - 158)
+            let shift = min(range, max(0, position * range + drag))
+            EtoWalkiePanel(walkie: walkie, actions: actions, available: available,
+                           hasDraft: hasDraft, talkSize: 46, close: close)
+                .frame(maxWidth: 410)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity)
+                .offset(y: top + shift)
+                .simultaneousGesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
+                    .updating($drag) { value, delta, _ in
+                        if !walkie.micTouchActive && !walkie.listening { delta = value.translation.height }
+                    }
+                    .onEnded { value in
+                        guard !walkie.micTouchActive, !walkie.listening, range > 0 else { return }
+                        position = min(1, max(0, position + value.translation.height / range))
+                    })
+                .accessibilityAction(.escape, close)
+        }
+        .transition(reduced ? .opacity : .scale(scale: 0.94, anchor: .topTrailing).combined(with: .opacity))
+    }
+}
+
+private struct EtoRadioMark: View {
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    var body: some View {
+        Canvas { context, size in
+            context.scaleBy(x: size.width / 40, y: size.height / 40)
+            var mark = Path()
+            mark.move(to: CGPoint(x: 2, y: 29))
+            mark.addCurve(to: CGPoint(x: 13, y: 2), control1: CGPoint(x: 4, y: 9), control2: CGPoint(x: 4, y: -2))
+            mark.addCurve(to: CGPoint(x: 38, y: 20), control1: CGPoint(x: 26, y: 7), control2: CGPoint(x: 37, y: 14))
+            mark.addCurve(to: CGPoint(x: 10, y: 39), control1: CGPoint(x: 40, y: 27), control2: CGPoint(x: 21, y: 37))
+            mark.addCurve(to: CGPoint(x: 2, y: 29), control1: CGPoint(x: 3, y: 40), control2: CGPoint(x: 1, y: 37))
+            context.fill(mark, with: .color(.init(red: 1, green: 0.41, blue: 0)))
+            context.fill(Path(ellipseIn: CGRect(x: 14, y: 12, width: 10, height: 6)), with: .color(.white))
+            context.translateBy(x: 28, y: 12)
+            context.rotate(by: .degrees(28))
+            context.fill(Path(ellipseIn: CGRect(x: -4, y: -2, width: 8, height: 4)), with: .color(.white))
+        }
+        .rotationEffect(.degrees(active && !reduced ? 12 : 0))
+        .animation(reduced ? nil : .snappy(duration: 0.22), value: active)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct EtoVoiceBars: View {
+    @ObservedObject var meter: EtoWalkieMeter
+    let recording: Bool
+    let playing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: !playing || recording || reduced)) { tick in
+            Canvas { context, size in
+                let width = size.width / 18
+                let phase = playing && !reduced ? tick.date.timeIntervalSinceReferenceDate * 8 : 0
+                for i in 0..<18 {
+                    let start = EtoWalkieMeter.count - 54 + i * 3
+                    let peak = meter.levels[start..<(start + 3)].map(\.magnitude).max() ?? 0
+                    let pulse = 0.26 + abs(sin(Double(i) * 0.48 + phase)) * 0.45
+                    let level = recording ? min(1, peak) : pulse * (playing ? 1.3 : 0.85)
+                    let height = max(4, size.height * level)
+                    let rect = CGRect(x: (CGFloat(i) + 0.24) * width, y: (size.height - height) / 2,
+                                      width: width * 0.52, height: height)
+                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2), with: .color(.init(red: 1, green: 0.41, blue: 0)))
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct EtoWalkiePanel: View {
     @ObservedObject var walkie: EtoWalkie
     let actions: ComposerActionChannel
     let available: Bool
     let hasDraft: Bool
+    var talkSize: CGFloat = 52
+    var close: (() -> Void)?
     @ObservedObject private var output = VoiceOutputState.shared
     @AppStorage(EtoWalkie.replySpeechKey) private var speak = EtoWalkie.defaultSpeakReplies
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -228,9 +316,88 @@ struct EtoWalkiePanel: View {
     @State private var cancelled = false
     @State private var owner = UUID().uuidString
 
+    private var controls: some View {
+        let speaking = output.isReadingAloud && !output.speechPaused
+        let enabled = speak && !output.isMuted
+        return HStack(spacing: 8) {
+            EtoRadioMark(active: walkie.listening || speaking)
+                .frame(width: 39, height: 39)
+                .accessibilityHidden(true)
+            if walkie.phase == .transcribing {
+                ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Transcribing")
+            } else {
+                EtoVoiceBars(meter: walkie.meter, recording: walkie.listening, playing: speaking)
+                    .frame(minWidth: 42).frame(height: 38)
+                    .padding(.trailing, 4)
+            }
+            Menu {
+                Toggle("Speak Replies", isOn: Binding(get: { enabled }, set: { on in
+                    speak = on
+                    if on { output.isMuted = false } else { output.stop() }
+                }))
+                if output.isReadingAloud || output.speechPaused {
+                    Button(output.speechPaused ? "Resume" : "Pause") { output.togglePause() }
+                    Button("Stop Speaking") { output.stop() }
+                }
+                Picker("Playback Speed", selection: Binding(get: { output.speechSpeed }, set: { speed in
+                    for _ in VoiceOutputPreferences.speedSteps where output.speechSpeed != speed {
+                        output.nextSpeed()
+                    }
+                })) {
+                    ForEach(VoiceOutputPreferences.speedSteps, id: \.self) { speed in
+                        Text("\(speed.formatted())×").tag(speed)
+                    }
+                }
+            } label: {
+                Image(systemName: "gearshape").font(.system(size: 20, weight: .medium))
+                    .frame(width: 46, height: 46).floatingGlass(Circle(), interactive: true)
+            }
+            .accessibilityLabel("Voice settings")
+            if walkie.phase == .transcribing {
+                Button { walkie.cancel() } label: {
+                    Image(systemName: "stop.fill").frame(width: 46, height: 46)
+                        .floatingGlass(Circle(), interactive: true)
+                }.accessibilityLabel("Cancel Transcription")
+            } else {
+                talkButton(side: talkSize)
+            }
+            Button {
+                walkie.cancel()
+                output.stop()
+                close?()
+            } label: {
+                Image(systemName: "phone.down.fill")
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(Color.red.gradient, in: Circle())
+            }
+            .accessibilityLabel("End Walkie-Talkie")
+        }
+        .padding(.horizontal, 14).padding(.vertical, 14)
+        .overlay(alignment: .bottom) {
+            Capsule().fill(.secondary.opacity(0.4)).frame(width: 46, height: 3).padding(.bottom, 5)
+        }
+        .floatingGlass(Capsule(), interactive: false)
+        .buttonStyle(.plain)
+    }
+
     var body: some View {
+        Group {
+            if close != nil { controls }
+            else { boardControls }
+        }
+        .onAppear { SpeechCapsulePlacement.shared.setBarOwnsControls(true, owner: owner) }
+        .onDisappear {
+            SpeechCapsulePlacement.shared.setBarOwnsControls(false, owner: owner)
+            walkie.micTouchActive = false
+            walkie.cancel()
+        }
+    }
+
+    private var boardControls: some View {
         let audible = speak && !output.isMuted
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             Button {
                 speak = !audible
                 if audible { output.stop() }
@@ -265,18 +432,12 @@ struct EtoWalkiePanel: View {
                 }
                 .accessibilityLabel("Cancel Transcription")
             } else {
-                talkButton(side: 52)
+                talkButton(side: talkSize)
             }
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 10)
         .padding(.top, 8)
-        .onAppear { SpeechCapsulePlacement.shared.setBarOwnsControls(true, owner: owner) }
-        .onDisappear {
-            SpeechCapsulePlacement.shared.setBarOwnsControls(false, owner: owner)
-            walkie.micTouchActive = false
-            walkie.cancel()
-        }
     }
 
     @ViewBuilder private var status: some View {
@@ -297,13 +458,16 @@ struct EtoWalkiePanel: View {
     }
 
     private func talkButton(side: CGFloat) -> some View {
-        Image(systemName: walkie.listening ? "waveform" : "mic.fill")
+        Image(systemName: walkie.listening ? "waveform" : close == nil ? "mic.fill" : "mic")
             .font(.system(size: side * 0.4, weight: .medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(close == nil || walkie.listening ? Color.white : .primary)
             .frame(width: side, height: side)
-            .background(EtoPalette.accentColor.gradient, in: Circle())
-            .shadow(color: EtoPalette.accentColor.opacity(walkie.listening ? 0.5 : 0.2), radius: 12, y: 4)
-            .opacity(available ? 1 : 0.4)
+            .background {
+                if close == nil { Circle().fill(EtoPalette.accentColor.gradient) }
+                else if walkie.listening { Circle().fill(.orange.gradient) }
+                else { Color.clear.floatingGlass(Circle(), interactive: true) }
+            }
+            .opacity(available ? 1 : 0.55)
             .scaleEffect(!reduced && holding && !cancelled ? 0.96 : 1)
             .animation(reduced ? nil : .easeOut(duration: 0.15), value: holding)
             .contentShape(Circle())
@@ -341,6 +505,7 @@ struct EtoWalkiePanel: View {
             .disabled(!available)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(walkie.listening ? Text("Send Voice Message") : Text("Start Recording"))
+            .accessibilityHint("Hold to record, release to send, slide up to cancel.")
             .accessibilityAction {
                 if walkie.listening { walkie.release(actions) }
                 else { _ = walkie.beginPress(actions) }

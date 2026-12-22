@@ -15,20 +15,26 @@ enum EtoLiveAction {
     }
 
     @MainActor
-    static func available(in messages: [ChatMessage], at index: Int, origin: ProgrammaticPromptOrigin?) -> Bool {
+    static func userTurn(in messages: [ChatMessage], at index: Int, origin: ProgrammaticPromptOrigin?) -> Int? {
         guard messages.indices.contains(index), messages[index].role == .assistant,
               let user = messages[..<index].lastIndex(where: { $0.role == .user && !$0.isQueued }),
-              messages[user].isUserTurnAnchor else { return false }
+              messages[user].isUserTurnAnchor else { return nil }
         // An injected turn keeps the loop's original programmatic origin.
         // Prefer the actual queued input's source when we have it.
         if let fromComposer = messages[user].queuedFromComposer {
-            guard fromComposer else { return false }
+            guard fromComposer else { return nil }
         } else {
             switch origin {
-            case .job, .cli: return false
+            case .job, .cli: return nil
             case .shortcut, .userAskAnswer, nil: break
             }
         }
+        return user
+    }
+
+    @MainActor
+    static func available(in messages: [ChatMessage], at index: Int, origin: ProgrammaticPromptOrigin?) -> Bool {
+        guard let user = userTurn(in: messages, at: index, origin: origin) else { return false }
         // Count existing blocks so a retry cannot repeat a completed action.
         for reply in messages[(user + 1)...index] where reply.role == .assistant {
             for block in reply.blocks {

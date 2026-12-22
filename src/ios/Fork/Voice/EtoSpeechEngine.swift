@@ -16,6 +16,21 @@ actor EtoSpeechEngine {
     private var recognizer: AsrManager?
     private var speaker: PocketTtsSmallManager?
     private var idleRelease: Task<Void, Never>?
+    private var speakerWarmup: Task<Void, Never>?
+
+    /// Overlap cold local model loads with the user's utterance. This never
+    /// downloads a model or starts recording, recognition or playback.
+    func warmForWalkie(input: Bool, output: Bool) {
+        guard installed, input || output else { return }
+        if input { _ = try? loadRecognizer() }
+        if output, speaker == nil, speakerWarmup == nil {
+            speakerWarmup = Task {
+                _ = try? await loadSpeaker()
+                if !Task.isCancelled { speakerWarmup = nil }
+            }
+        }
+        releaseAfterIdle()
+    }
 
     init(root: URL) {
         self.root = root
@@ -77,6 +92,8 @@ actor EtoSpeechEngine {
     }
 
     func unload() {
+        speakerWarmup?.cancel()
+        speakerWarmup = nil
         idleRelease?.cancel()
         idleRelease = nil
         speaker = nil
@@ -105,6 +122,7 @@ actor EtoSpeechEngine {
         if let speaker { return speaker }
         let manager = PocketTtsSmallManager(model: .english18m)
         try await manager.load(from: synthesis)
+        try Task.checkCancellation()
         speaker = manager
         return manager
     }
@@ -151,6 +169,8 @@ actor EtoSpeechEngine {
         try Task.checkCancellation()
         guard installed else { throw Failure.missing }
         defer { releaseAfterIdle() }
+        await speakerWarmup?.value
+        try Task.checkCancellation()
         let manager = try await loadSpeaker()
         let wav = try await manager.synthesize(text: text, voice: voice)
         try Task.checkCancellation()

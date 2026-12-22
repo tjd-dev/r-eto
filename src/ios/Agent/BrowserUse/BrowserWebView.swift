@@ -12,6 +12,16 @@ struct BrowserWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WebViewSlotView {
         let slot = WebViewSlotView(kind: .sheet, webView: manager.webView)
+        // Give the last links room to scroll clear of the floating controls
+        // without shrinking the viewport or changing it as the bar collapses.
+        var previousBottom: CGFloat = 0
+        slot.onAdopt = { page in
+            previousBottom = page.scrollView.contentInset.bottom
+            page.scrollView.contentInset.bottom = previousBottom + EtoBottomBar.height + 2 * EtoBottomBar.verticalInset
+        }
+        slot.onRelease = { page in
+            page.scrollView.contentInset.bottom = previousBottom
+        }
         WebViewPlacement.shared.claim(slot)
         return slot
     }

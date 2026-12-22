@@ -93,7 +93,7 @@ func block(_ start: String) -> String {
 let floating = block("var newChatFAB: some View {")
 check("the plus button captures just the channel", floating.contains("return Button { [actions] in")
       && floating.components(separatedBy: "fabActions").count == 2 && !floating.contains("self."))
-let search = block("var homeSearchToolbarButton: some View {")
+let search = block("var draftFromSearchButton: some View {")
 let newChat = block("var homeNewChatToolbarButton: some View {")
 check("search button found", !search.isEmpty)
 check("new chat button found", !newChat.isEmpty)

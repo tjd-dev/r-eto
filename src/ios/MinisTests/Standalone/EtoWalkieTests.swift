@@ -7,7 +7,16 @@ let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 let source = try String(contentsOf: root.appendingPathComponent("Fork/Voice/EtoWalkie.swift"), encoding: .utf8)
 let test = source + #"""
 
+@MainActor enum EtoSpeaking { static var enabled = false }
 enum TurnSpeechOverride { case on, off }
+struct VoiceSelectionStore {
+    static let shared = VoiceSelectionStore()
+    let localInput = false, localOutput = false
+}
+actor EtoSpeechEngine {
+    static let shared = EtoSpeechEngine()
+    func warmForWalkie(input: Bool, output: Bool) {}
+}
 final class WalkiePreferences {
     static let standard = WalkiePreferences()
     var values: [String: Bool] = [:]
@@ -59,7 +68,7 @@ enum VoiceInputFailure {
     var transcript = " hello "
     func prepare() {}
     func voiceActivityDidEnd(audioData: Data, reason: SegmentEndReason) { Self.submitted.append(audioData) }
-    func finishCaptureForSend(completion: @escaping (Bool) -> Void) { Self.completion = completion }
+    func finishWalkieClip(completion: @escaping (Bool) -> Void) { Self.completion = completion }
     func cancelTranscription() { Self.completion?(false) }
 }
 enum MinisToast {
@@ -67,10 +76,11 @@ enum MinisToast {
     static func show(_ message: String, duration: TimeInterval = 1, systemImage: String) { last = message }
 }
 func AppLocalized(_ key: String) -> String { key }
-struct UIImpactFeedbackGenerator {
+@MainActor struct UIImpactFeedbackGenerator {
+    static var impacts = 0
     enum Style { case medium }
     let style: Style
-    func impactOccurred() {}
+    func impactOccurred() { Self.impacts += 1 }
 }
 final class ComposerActionChannel {
     enum Action { case walkieAvailable, releaseFocus, walkieMessage(String) }
@@ -83,6 +93,15 @@ final class ComposerActionChannel {
     }
 }
 @MainActor func run() async throws {
+    let disabled = EtoWalkie(), blocked = ComposerActionChannel()
+    WalkiePreferences.standard.values[EtoWalkie.replySpeechKey] = true
+    precondition(EtoWalkie.replySpeech == .off)
+    disabled.pull(.hold, actions: blocked)
+    precondition(disabled.phase == .idle && !disabled.beginPress(blocked, alreadyHeld: true))
+    precondition(VoiceActivityDetector.starts == 0 && blocked.messages.isEmpty)
+    print("PASS disabled walkie ignores holds, pulls and saved speech preference")
+    WalkiePreferences.standard.values[EtoWalkie.replySpeechKey] = nil
+    EtoSpeaking.enabled = true
     precondition(EtoWalkie.replySpeech == .on)
     WalkiePreferences.standard.values[EtoWalkie.replySpeechKey] = false
     precondition(EtoWalkie.replySpeech == .off)
@@ -183,6 +202,7 @@ final class ComposerActionChannel {
     precondition(meter.levels.last!.high > 0 && meter.levels.last!.low < 0)
     print("PASS independent PCM peaks, sub-frame transients, silence, sample rates and split buffers")
 
+    let impacts = UIImpactFeedbackGenerator.impacts
     let starts = VoiceActivityDetector.starts
     actions.available = false
     precondition(!walkie.beginPress(actions))
@@ -196,7 +216,16 @@ final class ComposerActionChannel {
     try await Task.sleep(nanoseconds: 280_000_000)
     precondition(!walkie.endPress(actions) && VoiceActivityDetector.starts == starts)
     VoiceActivityDetector.microphonePermission = .granted
+    precondition(UIImpactFeedbackGenerator.impacts == impacts)
     print("PASS quick tap keeps dictation, denied holds and unavailable chats never start")
+
+    precondition(walkie.beginPress(actions, alreadyHeld: true))
+    precondition(walkie.listening && VoiceModePreference.shared.isCapturing)
+    precondition(!walkie.beginPress(actions, alreadyHeld: true))
+    precondition(UIImpactFeedbackGenerator.impacts == impacts + 1)
+    walkie.cancel()
+    precondition(!walkie.endPress(actions) && !VoiceModePreference.shared.isCapturing)
+    print("PASS rail hold starts once without a second delay, slide cancellation suppresses tap")
 
     func press() async throws {
         precondition(walkie.beginPress(actions))

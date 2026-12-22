@@ -261,10 +261,29 @@ extension AIChatViewModel {
         var toolPageURL: String?
         var cancelledHere = false
 
+        // Emit once, including preflight returns. Stop and budget skips aren't tool failures.
+        let grant = EtoToolReports.shared.consent
+        let started = ProcessInfo.processInfo.systemUptime
+        var failure: EtoToolFailure.Reason = .execution
+        defer {
+            if let grant, !cancelledHere, !Task.isCancelled, !userDidCancel,
+               !toolSuccess || failure == .partial_read {
+                let event = EtoToolFailure(
+                    id: UUID(),
+                    build: Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0,
+                    os: ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+                    tool: .classify(tu.name, action: tu.args["action"] as? String),
+                    reason: failure,
+                    duration: .init(seconds: ProcessInfo.processInfo.systemUptime - started))
+                Task { @MainActor in EtoToolReports.shared.record(event, under: grant) }
+            }
+        }
+
         // Loop-detector pre-check: short-circuit when the model is stuck
         // in a runaway pattern (unknown tool spam, no-progress polling, etc).
         let loopPreCheck = toolLoopDetector.check(toolName: tu.name, params: tu.args)
         if loopPreCheck.level == .critical, let blockedMsg = loopPreCheck.message {
+            failure = .loop_blocked
             toolOutput = blockedMsg
             toolSuccess = false
             if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
@@ -344,6 +363,7 @@ extension AIChatViewModel {
         // recoveries that work today.
         if let tag = truncationRepairTag,
            tu.name == "file_write" || tu.name == "file_edit" {
+            failure = .truncated
             let path = (toolArgs["path"] as? String) ?? (toolArgs["file_path"] as? String) ?? ""
             AppLogger(category: "ToolPreflight").warning(
                 "[ToolRepair] REFUSED truncated write tool=\(tu.name) id=\(tu.id) strategy=\(tag) path=\(path)"
@@ -410,6 +430,7 @@ extension AIChatViewModel {
                 guard let v = toolArgs[$0] as? String else { return false }
                 return Self.isOffloadedStub(v)
             }) {
+                failure = .placeholder
                 let path = (toolArgs["path"] as? String) ?? (toolArgs["file_path"] as? String) ?? ""
                 AppLogger(category: "ToolPreflight").warning(
                     "[ToolRepair] REFUSED offload-placeholder write tool=\(tu.name) id=\(tu.id) field=\(offendingKey) path=\(path)"
@@ -450,6 +471,7 @@ extension AIChatViewModel {
 
         // Preflight: reject empty / missing-required-field tool calls.
         if let preflightError = Self.preflightValidateToolCall(name: tu.name, args: toolArgs, tools: tools) {
+            failure = .invalid_args
             let chunkRing = tu.inputChunkRing
             AppLogger(category: "ToolPreflight").warning(
                 "[ToolPreflight] BLOCKED tool=\(tu.name) id=\(tu.id) reason=\"\(preflightError)\" argsKeys=[\(tu.args.keys.sorted().joined(separator: ","))] chunkCount=\(chunkRing.count) lastChunk=<<<\(chunkRing.last?.prefix(500) ?? "")>>>"
@@ -495,6 +517,7 @@ extension AIChatViewModel {
         do {
         switch dispatchName {
         case _ where coordinatesEtoWork && !EtoLiveAction.permits(dispatchName, args: toolArgs, tools: tools):
+            failure = .policy
             toolOutput = "This call did not run. Only one quick action is available in the main chat. Use subagent_task for remaining work, without repeating completed actions."
             toolSuccess = false
             if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
@@ -506,13 +529,32 @@ extension AIChatViewModel {
             if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
                 messages[msgIdx].blocks[blockIdx].content = toolOutput
             }
+        case EtoThreadRecall.name:
+            (toolOutput, toolSuccess) = await searchEtoThreads(toolArgs, at: msgIdx)
+            if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
+                messages[msgIdx].blocks[blockIdx].content = toolOutput
+            }
+        case "eto_library":
+            (toolOutput, toolSuccess) = accessLibrary(toolArgs, at: msgIdx, image: &toolImageData, mime: &toolImageMimeType)
+            if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
+                messages[msgIdx].blocks[blockIdx].content = toolOutput
+            }
+        case "eto_board":
+            (toolOutput, toolSuccess) = await etoBoard.publish(toolArgs)
+            if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
+                messages[msgIdx].blocks[blockIdx].content = toolOutput
+            }
         case "eto_todos":
             (toolOutput, toolSuccess) = updateEtoChecklist(toolArgs)
             if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
                 messages[msgIdx].blocks[blockIdx].content = toolOutput
             }
         case "homekit":
-            (toolOutput, toolSuccess) = try await EtoHomeKit.run(toolArgs, sessionID: sessionId)
+            (toolOutput, toolSuccess) = try await EtoHomeKit.run(toolArgs, sessionID: sessionId) { code in
+                failure = .home(code, action: toolArgs["action"] as? String,
+                                missingRoom: toolArgs["room"] == nil,
+                                missingValue: toolArgs["value"] == nil)
+            }
             if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
                 messages[msgIdx].blocks[blockIdx].content = toolOutput
             }
@@ -527,6 +569,7 @@ extension AIChatViewModel {
             let timeout = coordinatesEtoWork ? EtoLiveAction.shellTimeout : requestedTimeout
 
             if command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                failure = .invalid_args
                 ctLogger.warning("[ToolArgsProbe] shell_execute called with empty command — argsJson=<<<\(argsJson)>>>")
                 toolOutput = "Error: Missing required 'command' parameter. Please call shell_execute again with a non-empty `command` field."
                 toolSuccess = false
@@ -544,6 +587,7 @@ extension AIChatViewModel {
                     for: offloadCmd, sessionId: self.sessionId, fullCommand: command
                 )
                 if case .denied(let msg) = permResult {
+                    failure = .permission_denied
                     ctLogger.info("[OffloadPerm] DENIED: \(offloadCmd)")
                     toolOutput = msg
                     toolSuccess = false
@@ -861,6 +905,7 @@ extension AIChatViewModel {
             // [T-tools-master-switch] Not in the schema when off; a request
             // built before the switch flipped can still name it.
             guard AgentToolSwitch.isToolEnabled(tu.name) else {
+                failure = .policy
                 toolOutput = Self.toolsDisabledMessage
                 toolSuccess = false
                 break
@@ -871,9 +916,11 @@ extension AIChatViewModel {
                     browserResult = try await browserTabPool.execute(action: input, owner: sessionId)
                 } catch {
                     browserResult = .error(error.localizedDescription)
+                    failure = .thrown(error)
                 }
             } else {
                 browserResult = .error("Invalid browser_use input. Required: 'action' parameter.")
+                failure = .invalid_args
             }
 
             if browserTakeoverActive {
@@ -1132,6 +1179,7 @@ extension AIChatViewModel {
             // a deferred run). A run that does not expose the tool (setting off,
             // sub agent) gets a plain refusal if the model names it anyway.
             guard userAskExposed else {
+                failure = .policy
                 toolOutput = "Error: user_ask is not available in this run."
                 toolSuccess = false
                 if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
@@ -1150,6 +1198,7 @@ extension AIChatViewModel {
             // string parsed as the `.starting` phase and left a spinner on a
             // call that never ran — Release device run).
             guard AgentToolSwitch.isToolEnabled(tu.name) else {
+                failure = .policy
                 toolOutput = Self.jsonString(["ok": false, "status": "rejected", "reason": "tools_disabled",
                                               "detail": Self.toolsDisabledMessage])
                 toolSuccess = false
@@ -1194,6 +1243,7 @@ extension AIChatViewModel {
 
         default:
             toolOutput = "Error: Unknown tool '\(tu.name)'"
+            failure = .unknown_tool
             toolSuccess = false
         }
         } catch is CancellationError {
@@ -1208,6 +1258,7 @@ extension AIChatViewModel {
             }
         } catch {
             ctLogger.error("Tool execution threw non-cancellation error: \(error)")
+            failure = .thrown(error)
             toolOutput = "Error: \(error.localizedDescription)"
             toolSuccess = false
         }

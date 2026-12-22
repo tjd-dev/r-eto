@@ -194,7 +194,7 @@ struct SessionMemoryView: View {
         var items: [ToolMemoryItem] = []
         for message in vm.messages {
             for block in message.blocks {
-                guard case .memoryTool(let action) = block.kind else { continue }
+                guard case .memoryTool(let action) = block.kind, action != EtoThreadRecall.name else { continue }
                 let isWrite = action == "memory_write"
                 let summary = block.toolSummary ?? action
 

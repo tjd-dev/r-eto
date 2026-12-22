@@ -48,7 +48,7 @@ let closureFields = button.split(separator: "\n").compactMap { line -> String? i
     return String(t.dropFirst(4).prefix { $0 != ":" })
 }
 // [fork-models] onMode carries three actions, so there are two more cases than fields.
-check("ChatTrailingMenuButton has its 21 closure fields", closureFields.count == 21)
+check("ChatTrailingMenuButton has its 23 closure fields", closureFields.count == 23)
 for field in closureFields {
     let line = builder.split(separator: "\n").first { $0.trimmingCharacters(in: .whitespaces).hasPrefix("\(field): {") }
     let text = line.map(String.init) ?? ""
@@ -67,7 +67,7 @@ let cases = enumBody.split(separator: "\n")
     .filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("case ") }
     .flatMap { $0.trimmingCharacters(in: .whitespaces).dropFirst(5).split(separator: ",") }
     .map { String($0.trimmingCharacters(in: .whitespaces).prefix { $0 != "(" }) }
-check("ChatMenuAction has 23 cases", cases.count == 23)
+check("ChatMenuAction has 25 cases", cases.count == 25)
 let handler = slice(menu, from: "func handleMenuAction(_ action: ChatMenuAction) {", to: "\n    }\n")
 for c in cases {
     check("handleMenuAction handles .\(c)", handler.contains("case .\(c):") || handler.contains("case .\(c)("))

@@ -394,12 +394,8 @@ extension ContentView {
         .modifier(IOS16TransactionProbeModifier())
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
-            // [UI-261025-02] In the vertical bar search and new chat are bar
-            // items; only the search bar, while searching, sits at the bottom
-            // of the list.
-            else if homeUsesVerticalBar { homeSearchRow }
-            // Other iPhones and Slide Over keep the search field beside New Thread.
-            else if !hidesFABForOnboarding(listIsEmpty: filteredSessions.isEmpty) { fabRow }
+            else if homeUsesVerticalBar || hidesFABForOnboarding(listIsEmpty: filteredSessions.isEmpty) { homeSearchRow }
+            else { fabRow }
         }
         // [T-home-fab-keyboard-inset] Ignore stale composer insets on return.
         // Only an active search should lift the bottom bar with the keyboard.
@@ -524,7 +520,8 @@ extension ContentView {
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
             // Keep both controls inside the list column.
-            else if !hidesFABForOnboarding(listIsEmpty: displaySessions.isEmpty) { fabRow }
+            else if hidesFABForOnboarding(listIsEmpty: displaySessions.isEmpty) { homeSearchRow }
+            else { fabRow }
         }
         // [UI-261025-04] No keyboard immunity in two columns (it was
         // [T-home-fab-keyboard-inset], as the compact list above): the

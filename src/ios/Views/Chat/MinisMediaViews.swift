@@ -1215,13 +1215,15 @@ struct MinisMarkdownPreviewView: View {
                         Button { showShareSheet = true } label: {
                             Label(AppLocalized("Share"), systemImage: "square.and.arrow.up")
                         }
-                        Button {
-                            VoiceOutputPlayer.shared.stopAll()
-                            VoiceOutputPlayer.shared.enqueueSegmented(markdownContent, sessionId: VoiceOutputPlayer.manualOwnerId)
-                        } label: {
-                            Label(AppLocalized("Read Aloud"), systemImage: "speaker.wave.2")
+                        if EtoSpeaking.enabled {
+                            Button {
+                                VoiceOutputPlayer.shared.stopAll()
+                                VoiceOutputPlayer.shared.enqueueSegmented(markdownContent, sessionId: VoiceOutputPlayer.manualOwnerId)
+                            } label: {
+                                Label(AppLocalized("Read Aloud"), systemImage: "speaker.wave.2")
+                            }
+                            .disabled(markdownContent.isEmpty)
                         }
-                        .disabled(markdownContent.isEmpty)
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }

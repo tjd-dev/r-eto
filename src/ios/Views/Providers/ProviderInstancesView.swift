@@ -59,7 +59,7 @@ struct ProviderInstancesView: View {
                                 } label: {
                                     Label("Edit", systemImage: "pencil")
                                 }
-                                .tint(.blue)
+                                .tint(Color.accentColor)
                             }
                         }
                         .onMove { source, destination in

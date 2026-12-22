@@ -151,9 +151,9 @@ check("hook closures capture the latch, not the view",
 check("onAppear clears the latch too",
       between(chat, "isChatViewVisible = true", "\n        }")?.contains("pageLeaveLatch.markAppeared()") == true)
 check("draft 0.6 s autofocus uses the guard",
-      chat.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {\n                    guard !hasOverlayPresented, canRunDelayedComposerFocus(\"draft\") else { return }"))
+      chat.contains("DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {\n                    guard !showWalkie, !hasOverlayPresented, canRunDelayedComposerFocus(\"draft\") else { return }"))
 check("after-reply 1.5 s autofocus uses the guard",
-      chat.contains("guard !hasOverlayPresented, canRunDelayedComposerFocus(\"after-reply\") else { return }"))
+      chat.contains("guard !showWalkie, !hasOverlayPresented, canRunDelayedComposerFocus(\"after-reply\") else { return }"))
 check("share 0.3 s and transfer 0.6 s use the guard",
       share.contains("guard self.canRunDelayedComposerFocus(\"share\") else { return }")
       && share.contains("guard self.canRunDelayedComposerFocus(\"transfer\") else { return }"))

@@ -229,7 +229,7 @@ struct UserAskCardView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(Color.accentColor.opacity(0.07))
+        .background(EtoPalette.accentWashColor.opacity(0.07))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.accentColor.opacity(0.35), lineWidth: 0.8))
     }

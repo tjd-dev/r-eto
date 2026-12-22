@@ -486,12 +486,12 @@ extension CollectionViewMessageListV3.Coordinator {
         /// `oldY` instead of a one-frame drop. Additive, so a pin that lands
         /// while it runs is not fought, and presentation-only: nothing is laid
         /// out here (this is called from updateUIViewController).
-        func glideContentDown(fromOffsetY oldY: CGFloat, duration: CFTimeInterval = 0.25) {
+        func glideComposerChange(fromOffsetY oldY: CGFloat, duration: CFTimeInterval = 0.25) {
             guard let cv = viewController?.collectionView, cv.window != nil,
                   !UIAccessibility.isReduceMotionEnabled,
                   !cv.isTracking, !cv.isDecelerating else { return }
             let dy = oldY - cv.contentOffset.y
-            guard dy > 2, dy < 600 else { return }
+            guard abs(dy) > 2, abs(dy) < 600 else { return }
             let glide = CABasicAnimation(keyPath: "bounds.origin")
             glide.isAdditive = true
             glide.fromValue = NSValue(cgPoint: CGPoint(x: 0, y: dy))

@@ -563,7 +563,7 @@ struct AddProviderView: View {
                         .font(.body)
                         .frame(width: 32, height: 32)
                         .foregroundStyle(Color.accentColor)
-                        .background(Color.accentColor.opacity(0.12))
+                        .background(EtoPalette.accentWashColor.opacity(0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
 
                     Text("Or Import Provider from File")

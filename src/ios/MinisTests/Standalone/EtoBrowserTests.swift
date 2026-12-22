@@ -11,6 +11,20 @@ let layout = try String(contentsOf: root.appendingPathComponent("Views/ContentVi
 let columns = layout[layout.range(of: "static func columnVisibilityBinding")!.lowerBound..<layout.range(of: "// MARK: - Stack Layout")!.lowerBound]
 let sidebar = try String(contentsOf: root.appendingPathComponent("Views/ContentView/Sidebar/SidebarResizeHandle.swift"), encoding: .utf8)
 let grip = sidebar[sidebar.range(of: "struct EtoPullGrip")!.lowerBound..<sidebar.range(of: "struct SidebarResizeHandle")!.lowerBound]
+let surface = try String(contentsOf: root.appendingPathComponent("Agent/BrowserUse/BrowserSheetView.swift"), encoding: .utf8)
+let scrolling = surface[surface.range(of: "final class BrowserBarScroll")!.lowerBound..<surface.range(of: "private struct BrowserNavigation")!.lowerBound]
+let list = try String(contentsOf: root.appendingPathComponent("Agent/MessageList/MessageListLayout.swift"), encoding: .utf8)
+let adjustment = list[list.range(of: "static func bottomAdjustment")!.lowerBound..<list.range(of: "override func invalidationContext(forBoundsChange")!.lowerBound]
+let chatFiles = root.appendingPathComponent("Views/Chat/AIChatView")
+let composer = try String(contentsOf: chatFiles.appendingPathComponent("AIChatView+VerticalBarComposer.swift"), encoding: .utf8)
+let chat = try String(contentsOf: chatFiles.appendingPathComponent("AIChatView.swift"), encoding: .utf8)
+let fab = try String(contentsOf: root.appendingPathComponent("Views/ContentView/ContentView+FAB.swift"), encoding: .utf8)
+let drop = chat.split(separator: "\n").first { $0.contains("static let verticalBarComposerDrop:") }!
+let sidebarOffset = fab.split(separator: "\n").first { $0.contains("let offset = usesSplitRail") }!
+precondition(chat.contains(".preference(key: EtoComposerOffsetKey.self, value: verticalBarComposerOffset)"))
+precondition(layout.contains(".onPreferenceChange(EtoComposerOffsetKey.self)"))
+precondition(layout.contains(#".environment(\.etoSidebarSearchFocused, searchFocused)"#))
+precondition(fab.contains(".offset(y: offset)") && fab.contains(".padding(.bottom, EtoBottomBar.verticalInset)"))
 let test = """
 import SwiftUI
 // Supply just the iOS semantic colors to type-check the canvas on macOS.
@@ -26,6 +40,22 @@ func AppLocalized(_ key: String) -> String { key }
 }
 \(grip)
 \(canvas)
+struct AIChatView {
+    \(drop)
+    var inputFocused = false
+    var voiceInputActive = false
+    var etoSidebarSearchFocused = false
+    var chatUsesVerticalBar = true
+    struct Voice { var isEditingTranscript = false }
+    var voiceVM = Voice()
+}
+\(composer)
+func sidebarDrop(usesSplitRail: Bool, searchFocused: Bool, splitComposerOffset: CGFloat) -> CGFloat {
+    \(sidebarOffset)
+    return offset
+}
+final class EtoRailState {}
+final class ComposerActionChannel {}
 final class BrowserTabPool {
     var sessionId: String?
     struct Tab { let id: Int }
@@ -85,11 +115,57 @@ struct EtoBrowserPane: View {
     let switchThread: (String, Int) -> Void
     var body: some View { EmptyView() }
 }
+\(scrolling)
+enum KeyboardLayout {
+    \(adjustment)
+}
 \(ownership)
 \(selection)
 """ + #"""
 
 @MainActor func run() async {
+    var chat = AIChatView()
+    func checkBars(_ expected: CGFloat) {
+        let actual = chat.verticalBarComposerOffset
+        precondition(actual == expected)
+        precondition(sidebarDrop(usesSplitRail: true, searchFocused: chat.etoSidebarSearchFocused,
+                                 splitComposerOffset: actual) == expected)
+    }
+    checkBars(22)
+    chat.inputFocused = true
+    checkBars(0)
+    chat.voiceInputActive = true
+    checkBars(22)
+    chat.voiceVM.isEditingTranscript = true
+    checkBars(0)
+    chat = AIChatView(etoSidebarSearchFocused: true)
+    checkBars(0)
+    chat = AIChatView(chatUsesVerticalBar: false)
+    checkBars(0)
+    precondition(sidebarDrop(usesSplitRail: false, searchFocused: false, splitComposerOffset: 22) == 0)
+    precondition(sidebarDrop(usesSplitRail: true, searchFocused: true, splitComposerOffset: 22) == 0)
+    print("PASS Duo sidebar and composer track text, search, voice and transcript focus")
+    let bar = BrowserBarScroll()
+    precondition(!bar.minimized(at: 100, current: false, interacting: false))
+    precondition(!bar.minimized(at: 124, current: false, interacting: true))
+    precondition(bar.minimized(at: 135, current: false, interacting: true))
+    precondition(bar.minimized(at: 130, current: true, interacting: true))
+    precondition(!bar.minimized(at: 120, current: true, interacting: true))
+    precondition(!bar.minimized(at: 0, current: true, interacting: false))
+    print("PASS browser bar ignores programmatic scrolling and small reversals")
+    let old = CGRect(x: 0, y: 580, width: 360, height: 600)
+    let raised = CGRect(x: 0, y: 580, width: 360, height: 300)
+    func adjustment(_ a: CGRect, _ b: CGRect, height: CGFloat = 1100) -> CGFloat? {
+        KeyboardLayout.bottomAdjustment(from: a, to: b, height: height, top: 60, bottom: 80)
+    }
+    precondition(adjustment(old, raised) == 300)
+    precondition(adjustment(raised.offsetBy(dx: 0, dy: 300), old.offsetBy(dx: 0, dy: 300)) == -300)
+    precondition(adjustment(old, raised.offsetBy(dx: 0, dy: 300)) == nil)
+    precondition(adjustment(old.offsetBy(dx: 0, dy: -120), raised) == nil)
+    precondition(adjustment(old, raised.insetBy(dx: 10, dy: 0)) == nil)
+    precondition(adjustment(old.offsetBy(dx: 0, dy: -640), raised.offsetBy(dx: 0, dy: -640), height: 100) == nil)
+    print("PASS keyboard follows the end once and leaves readers and short chats alone")
+
     // The trailing system bar makes the usable width asymmetric. Leave
     // the hinge clear in both directions, including when the Duo is flat.
     for seam in [CGFloat(384), 476] {

@@ -32,6 +32,6 @@ extension AIChatView {
     /// message list's bottom inset (`composerDrop`), the slash / mention
     /// popup and the download button (FIX-261025-06).
     var verticalBarComposerOffset: CGFloat {
-        chatUsesVerticalBar && !composerKeyboardCanShow ? Self.verticalBarComposerDrop : 0
+        chatUsesVerticalBar && !composerKeyboardCanShow && !etoSidebarSearchFocused ? Self.verticalBarComposerDrop : 0
     }
 }

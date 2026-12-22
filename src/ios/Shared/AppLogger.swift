@@ -124,6 +124,9 @@ struct AppLogger {
     func fault(_ message: String)    { log("FAULT", message) }
 
     private func log(_ level: String, _ message: String) {
+        if level == "ERROR" || level == "CRIT" || level == "FAULT" {
+            EtoAppDiagnostics.shared.log(category: category, level: level)
+        }
         // [T-ios27-scene-create-watchdog] Inside a dispatch_once this call must
         // not be allowed to block — see `deferDuringCriticalInit`.
         if Self.deferDuringCriticalInit {

@@ -264,6 +264,15 @@ extension RawMessage {
                     let path = extractStringParam("path", from: tu.input)
                     kind = .readImageTool(path: path)
                     content = "Reading image \(path)..."
+                case EtoThreadRecall.name:
+                    kind = .memoryTool(action: tu.name)
+                    content = AppLocalized("Searching threads…")
+                case "eto_library":
+                    kind = .memoryTool(action: tu.name)
+                    content = AppLocalized("Library")
+                case "eto_board":
+                    kind = .memoryTool(action: tu.name)
+                    content = AppLocalized("Updating board…")
                 case "eto_todos":
                     kind = .memoryTool(action: tu.name)
                     content = AppLocalized("Updating to-dos…")

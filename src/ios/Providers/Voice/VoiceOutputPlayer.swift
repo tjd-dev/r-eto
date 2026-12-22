@@ -418,7 +418,7 @@ final class VoiceOutputPlayer: NSObject, ObservableObject {
     func enqueue(_ text: String, sessionId: String, ignoreGlobalSwitch: Bool = false,
                  localVoice: String? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard ignoreGlobalSwitch || VoiceOutputPreferences.isEnabled, !trimmed.isEmpty else { return }
+        guard EtoSpeaking.enabled, ignoreGlobalSwitch || VoiceOutputPreferences.isEnabled, !trimmed.isEmpty else { return }
 
         // [T-tts-auto-read-silent] A new reading starting under a pause left over
         // from before it. Nothing else re-checks that pause for automatic reply
@@ -517,6 +517,7 @@ final class VoiceOutputPlayer: NSObject, ObservableObject {
     /// preview / "Read Selected" — same splitting as live streaming TTS.
     /// Non-session callers pass `VoiceOutputPlayer.manualOwnerId`.
     func enqueueSegmented(_ rawText: String, sessionId: String) {
+        guard EtoSpeaking.enabled else { return }
         let sanitized = VoiceTextSanitizer.sanitize(rawText)
         guard !sanitized.isEmpty else { return }
         let segments = AIChatViewModel.splitIntoSpeechSegments(sanitized)

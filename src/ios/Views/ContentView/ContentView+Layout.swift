@@ -91,6 +91,10 @@ extension ContentView {
                 .toolbar(removing: usesSplitRail ? .sidebarToggle : nil)
         } detail: {
             detailView
+                .environment(\.etoSidebarSearchFocused, searchFocused)
+                .onPreferenceChange(EtoComposerOffsetKey.self) { [offset = $splitComposerOffset] value in
+                    offset.wrappedValue = value
+                }
                 .background(VerticalBarProbe(usesVerticalBar: $homeUsesVerticalBar))
                 .toolbar { splitRailControls }
                 .appFontScale()
@@ -107,17 +111,6 @@ extension ContentView {
                         } else if splitColumnsSideBySide {
                             SidebarResizeHandle(committed: $sidebarColumnWidth, live: $sidebarDragWidth)
                         }
-                    }
-                }
-                .overlay(alignment: .topLeading) {
-                    if etoBrowser.owner != nil {
-                        EtoSplitChatListButton(showChatList: showChatListFromBrowser)
-                            .frame(width: 46, height: 46)
-                            .background {
-                                Color.clear.floatingGlass(Circle()).allowsHitTesting(false)
-                            }
-                            .padding(.leading, 16)
-                            .padding(.top, 10)
                     }
                 }
                 .environment(\.listDrawerPresence, listDrawerPresence)

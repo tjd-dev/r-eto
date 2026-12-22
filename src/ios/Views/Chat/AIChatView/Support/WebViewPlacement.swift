@@ -292,6 +292,7 @@ class WebViewSlotView: UIView {
     let slotId: Int
     /// Applied each time the owner moves the web view in.
     var onAdopt: ((WKWebView) -> Void)?
+    var onRelease: ((WKWebView) -> Void)?
 
     private static var nextId = 0
 
@@ -694,6 +695,9 @@ final class WebViewPlacement {
 
     private func move(_ webView: WKWebView, record: Record, to container: UIView?, target: WebViewContainer) {
         let current = webView.superview
+        if let slot = current as? WebViewSlotView, current !== container {
+            slot.onRelease?(webView)
+        }
         let tag = record.tabId.map { "tab=\($0) chat=\((record.pool?.sessionId ?? "-").prefix(8))" } ?? "preview"
         guard let container else {
             // Out of every window. Only a web view this owner placed is taken
@@ -713,9 +717,6 @@ final class WebViewPlacement {
         }
         if current !== container {
             let from = describe(current)
-            // Returning from a visible UI: give the tab its agent viewport back
-            // before it is parked (the sheet stretched it to its own size).
-            if current is WebViewSlotView, target.isAnchor { record.restoreViewport?() }
             if current is WebViewAnchorHostView, !target.isAnchor { restoreInsets(webView, record: record) }
             if target.isAnchor, record.savedInsetBehavior == nil {
                 record.savedInsetBehavior = webView.scrollView.contentInsetAdjustmentBehavior
@@ -723,6 +724,9 @@ final class WebViewPlacement {
             }
             // addSubview takes it out of the old superview; never a reload.
             container.addSubview(webView)
+            // Restore only after leaving the visible slot. While mounted, the
+            // manager deliberately follows that slot's live dimensions.
+            if current is WebViewSlotView, target.isAnchor { record.restoreViewport?() }
             let to = describe(container)
             if target.isAnchor {
                 let size = webView.frame.size

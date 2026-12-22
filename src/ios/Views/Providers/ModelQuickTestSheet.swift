@@ -80,7 +80,7 @@ struct ModelQuickTestSheet: View {
                 .font(.title3)
                 .foregroundStyle(.tint)
                 .frame(width: 34, height: 34)
-                .background(Color.accentColor.opacity(0.12))
+                .background(EtoPalette.accentWashColor.opacity(0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.model.displayName).font(.headline)

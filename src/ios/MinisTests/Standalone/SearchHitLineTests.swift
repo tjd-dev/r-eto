@@ -458,16 +458,20 @@ let schedule = between(view, "func scheduleSearch() {", "\n    }\n")
 check("snippet kept for title matches too", schedule.contains("if let snip = r.matchSnippet, !snip.isEmpty {")
       && !schedule.contains("!r.titleMatched"))
 check("folder-name hits bring their members", schedule.contains("SearchKeywords.firstHit(in: $0.name, terms: terms) != nil")
-      && schedule.contains("ids.formUnion(sessions.filter { $0.folderId.map(folderHits.contains) == true }.map(\\.id))"))
+      && schedule.contains("ids.formUnion(sessions.wrappedValue.filter { $0.folderId.map(folderHits.contains) == true }.map(\\.id))"))
 check("search state reset clears folder hits",
       between(view, "func dismissSearch() {", "\n    }\n").contains("searchMatchedFolderIds = []"))
 check("expansion keys on results being on screen, not just typed text",
       view.contains("var searchResultsActive: Bool { isSearching && searchMatchedIds != nil }"))
-check("folders forced open only while results are on screen; saved state untouched",
-      view.contains("g.isCollapsed = searchResultsActive ? false : collapsedFolderIds.contains(fid)")
-      && !between(view, "func scheduleSearch() {", "\n    }\n").contains("collapsedFolderIds ="))
-check("folder toggle is a no-op in a result set",
-      between(view, "func toggleFolderCollapsed(", "let willExpand").contains("guard !searchResultsActive else { return }"))
+check("result folders use temporary expansion state without changing saved state",
+      view.contains("g.isCollapsed = searchResultsActive\n                ? searchCollapsedFolderIds.contains(fid)\n                : collapsedFolderIds.contains(fid)")
+      && schedule.contains("searchCollapsedFolderIds.wrappedValue = []")
+      && !schedule.contains("collapsedFolderIds ="))
+let resultToggle = between(view, "func toggleFolderCollapsed(", "let willExpand")
+check("toggling a result folder is local to this search",
+      resultToggle.contains("if searchResultsActive {")
+      && resultToggle.contains("searchCollapsedFolderIds.insert(folderId)")
+      && resultToggle.contains("searchCollapsedFolderIds.remove(folderId)"))
 check("memo key tracks the search state it depends on",
       between(view, "struct SidebarGroupsMemoKey: Equatable {", "}").contains("let searchResultsActive: Bool")
       && between(view, "struct SidebarGroupsMemoKey: Equatable {", "}").contains("let searchMatchedFolderIds: Set<String>"))

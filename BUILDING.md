@@ -1,6 +1,6 @@
-# Build R. Eto 1.16 (4) for iOS
+# Build R. Eto 1.17 (16) for iOS
 
-Start in the root of the [extracted source](https://github.com/tjd-dev/r-eto/archive/refs/tags/v1.16-4.tar.gz) on an Apple Silicon Mac. Use Xcode 27 with the iOS SDK and Metal toolchain. The app uses iOS 27 APIs for direct Claude authentication. Earlier systems can use a separate provider. Apple App Attest requires a supported physical device with matching registration.
+Start in the root of the [extracted source](https://github.com/tjd-dev/r-eto/archive/refs/tags/v1.17-16.tar.gz) on an Apple Silicon Mac. Use Xcode 27 with the iOS SDK and Metal toolchain. The app uses iOS 27 APIs for direct Claude authentication. Earlier systems can use a separate provider. Apple App Attest requires a supported physical device with matching registration.
 
 ## Prepare the tools
 
@@ -18,7 +18,7 @@ xcrun -sdk iphoneos metal --version
 
 ## Build the dependencies
 
-The archive includes iSH, libapps and libarchive at the revisions in [BUILD-4.txt](BUILD-4.txt). The release script checks for them locally. No Git submodule initialization is required. Keep the order below so FFmpeg finds LAME. The scripts need network access for dependency downloads.
+The archive includes iSH, libapps and libarchive at the revisions in [BUILD-16.txt](BUILD-16.txt). The release script checks for them locally. No Git submodule initialization is required. Keep the order below so FFmpeg finds LAME. The scripts need network access for dependency downloads.
 
 ```sh
 ./deps/build_lame.sh
@@ -44,7 +44,7 @@ Use the checked-in Xcode workspace package pins and the included configuration f
 xcodebuild -project src/ios/Minis.xcodeproj -scheme Minis \
   -configuration Release -destination 'generic/platform=iOS' \
   -onlyUsePackageVersionsFromResolvedFile \
-  CURRENT_PROJECT_VERSION=4 CODE_SIGNING_ALLOWED=NO build
+  CURRENT_PROJECT_VERSION=16 CODE_SIGNING_ALLOWED=NO build
 ```
 
 To install your own build, open `src/ios/Minis.xcodeproj`, select Minis, and configure your own development team, unique bundle identifiers, app groups, capabilities and entitlements for the app and extensions. Review `fork.conf`, `src/ios/Configs`, [connected apps](docs/connected-apps.md) and the [Claude integration](src/ios/Vendor/ClaudeAppAttest/README.md). Register your own service identifiers for features you enable. A separately signed app does not inherit access to R. Eto services. Keep private keys out of the project and app bundle.

@@ -128,7 +128,7 @@ struct FileBrowserView: View {
                             // highlight (downloads panel "Show in Files").
                             .listRowBackground(
                                 highlightActive && item.name == highlightFileName
-                                    ? Color.accentColor.opacity(0.18)
+                                    ? EtoPalette.accentWashColor.opacity(0.18)
                                     : nil
                             )
                         }
@@ -2056,7 +2056,7 @@ struct PathBreadcrumbBar: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(
-                current ? Color.accentColor.opacity(0.15) : Color(UIColor.tertiarySystemFill),
+                current ? EtoPalette.accentWashColor.opacity(0.15) : Color(UIColor.tertiarySystemFill),
                 in: Capsule()
             )
             .frame(minWidth: Self.minHitSize, minHeight: Self.minHitSize)

@@ -101,7 +101,7 @@ private struct OffloadPermissionDialogContent: View {
                         .padding(.vertical, 12)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(.blue)
+                .tint(Color.accentColor)
 
                 Button {
                     OffloadPermissionManager.shared.respond(to: request.id, allowed: false)

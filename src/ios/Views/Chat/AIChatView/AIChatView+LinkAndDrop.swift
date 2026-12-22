@@ -156,6 +156,14 @@ extension AIChatView {
         }
         guard url.scheme == "minis" else { return .systemAction }
 
+        // Chat links need the source thread's own file and navigation context.
+        if url.host == "session" || url.host == "sessions" {
+            let id = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            guard !id.isEmpty else { return .discarded }
+            Task { [parent = vm.sessionId] in await EtoThreads.openSource(id, from: parent) }
+            return .handled
+        }
+
         // Terminal deep link: minis://open_terminal?init_command=...
         if url.host == "open_terminal" {
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)

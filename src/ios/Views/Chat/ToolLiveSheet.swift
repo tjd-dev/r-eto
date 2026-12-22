@@ -1673,7 +1673,7 @@ struct ToolLiveSheet: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(Color.blue)
+                                .background(Color.accentColor)
                                 .clipShape(Capsule())
                         }
                         if !url.isEmpty {
@@ -1777,7 +1777,7 @@ struct ToolLiveSheet: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(Color.blue)
+                                .background(Color.accentColor)
                                 .clipShape(Capsule())
                         }
                         if !url.isEmpty {
@@ -2754,7 +2754,7 @@ struct ToolLiveSheet: View {
                                         .foregroundStyle(.white)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 5)
-                                        .background(Color.blue)
+                                        .background(Color.accentColor)
                                         .clipShape(Capsule())
                                 }
                                 if !url.isEmpty {
@@ -2803,7 +2803,7 @@ struct ToolLiveSheet: View {
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(Color.blue)
+                                    .background(Color.accentColor)
                                     .clipShape(Capsule())
                             }
                             if !url.isEmpty {

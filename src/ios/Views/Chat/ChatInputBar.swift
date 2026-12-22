@@ -1831,6 +1831,21 @@ struct ComposerLandingStrip: View {
 }
 
 struct PastableTextView: UIViewRepresentable {
+    var smartReply: EtoSmartReply? = nil
+
+    private func syncKeyboard(_ tv: UITextView, coordinator: Coordinator) {
+        #if !targetEnvironment(macCatalyst)
+        if #available(iOS 18.4, *), coordinator.keyboardSnapshot != smartReply {
+            coordinator.keyboardSnapshot = smartReply
+            let context = smartReply?.context()
+            tv.conversationContext = context
+            if tv.isFirstResponder {
+                tv.inputDelegate?.conversationContext(context, didChange: tv)
+            }
+        }
+        #endif
+    }
+
     @Binding var text: String
     @Binding var isFocused: Bool
     @Binding var hasSelection: Bool
@@ -1894,6 +1909,7 @@ struct PastableTextView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> PastableUITextView {
         let tv = PastableUITextView()
+        syncKeyboard(tv, coordinator: context.coordinator)
         tv.delegate = context.coordinator
         context.coordinator.observeVoiceOverFocusRequests(textView: tv)
         // [FIX-261030-14] Lets UI tests find the composer's text view.
@@ -2040,6 +2056,7 @@ struct PastableTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ tv: PastableUITextView, context: Context) {
+        syncKeyboard(tv, coordinator: context.coordinator)
         // [T-ios-context-usage-hint] Hand the Coordinator the CURRENT view
         // value. It was only ever assigned in init, so every `parent.*` read
         // on the Coordinator — placeholder, rotation pool, contextUsageHint —
@@ -2371,6 +2388,7 @@ struct PastableTextView: UIViewRepresentable {
     }
 
     class Coordinator: NSObject, UITextViewDelegate {
+        var keyboardSnapshot: EtoSmartReply?
         var parent: PastableTextView
         /// Guard flag to prevent focus feedback loop between UIKit delegate → SwiftUI → updateUIView
         var isSyncingFocus = false

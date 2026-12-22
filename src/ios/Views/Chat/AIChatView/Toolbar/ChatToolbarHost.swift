@@ -519,6 +519,9 @@ private struct ChatTrailingMenu: View, Equatable {
 /// toolbar icon).
 struct ChatTrailingMenuButton: UIViewRepresentable {
     let inComposer: Bool
+    let railDestinations: Bool
+    let onTodos: () -> Void
+    let onBoard: () -> Void
     let messagesEmpty: Bool
     let hasSession: Bool
     let isForcePulling: Bool
@@ -567,6 +570,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
     /// The displayed-state snapshot — the ONLY trigger for a menu rebuild.
     struct Key: Equatable {
+        let railDestinations: Bool
         let messagesEmpty: Bool
         let hasSession: Bool
         let isForcePulling: Bool
@@ -583,7 +587,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
     }
 
     fileprivate var key: Key {
-        Key(messagesEmpty: messagesEmpty, hasSession: hasSession,
+        Key(railDestinations: railDestinations, messagesEmpty: messagesEmpty, hasSession: hasSession,
             isForcePulling: isForcePulling, iCloudSyncEnabled: iCloudSyncEnabled,
             memoryEnabled: memoryEnabled,
             showEnhancedCacheToggle: showEnhancedCacheToggle,
@@ -676,6 +680,24 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
         }
         var groups: [UIMenuElement] = [UIMenu(options: .displayInline, children: modelActions)]
 
+        // Keep one native menu on Duo. A fourth rail item forces iOS to
+        // substitute an overflow menu and regroup the microphone mid-animation.
+        let browser = UIAction(title: AppLocalized("Open Browser"),
+                               image: UIImage(systemName: "globe")) { _ in coordinator.parent.onOpenBrowser() }
+        if key.railDestinations {
+            groups.insert(UIMenu(options: .displayInline, children: [
+                UIAction(title: AppLocalized("Chat"), image: UIImage(systemName: "bubble.left"),
+                         attributes: .disabled, state: .on) { _ in },
+                browser,
+                UIAction(title: AppLocalized("Todo List"), image: UIImage(systemName: "checklist")) { _ in
+                    coordinator.parent.onTodos()
+                },
+                UIAction(title: AppLocalized("Test Mode"), image: UIImage(systemName: "rectangle.split.3x3")) { _ in
+                    coordinator.parent.onBoard()
+                }
+            ]), at: 0)
+        }
+
         var firstGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("New Thread"),
                      image: UIImage(systemName: "square.and.pencil")) { _ in coordinator.parent.onNewChat() },
@@ -715,9 +737,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             ]))
         }
 
-        groups.append(UIMenu(options: .displayInline, children: [
-            UIAction(title: AppLocalized("Open Browser"),
-                     image: UIImage(systemName: "globe")) { _ in coordinator.parent.onOpenBrowser() },
+        groups.append(UIMenu(options: .displayInline, children: (key.railDestinations ? [] : [browser]) + [
             UIMenu(title: AppLocalized("Advanced"), image: UIImage(systemName: "slider.horizontal.3"), children: [
                 UIDeferredMenuElement.uncached { complete in
                     complete([UIAction(title: AppLocalized("Show Technical Details"),

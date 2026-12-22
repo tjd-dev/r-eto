@@ -509,7 +509,7 @@ extension ChatStore {
     /// ceiling and sets the "truncated" flag. System-reminder and
     /// attachment-marker noise is still stripped; media-only and mid-tool
     /// messages keep the same placeholder fallbacks as the preview path.
-    func extractFullTextFromPartsJSON(_ json: String) -> String? {
+    func extractFullTextFromPartsJSON(_ json: String, textOnly: Bool = false) -> String? {
         guard let data = json.data(using: .utf8),
               let parts = try? JSONDecoder().decode([ContentPart].self, from: data) else { return nil }
         var texts: [String] = []
@@ -540,6 +540,7 @@ extension ChatStore {
             }
         }
         if !texts.isEmpty { return texts.joined(separator: "\n\n") }
+        if textOnly { return nil }
         if hasMedia { return "[Image]" }
         if !toolUses.isEmpty {
             return toolUses.map { summarizeToolUse($0) }.joined(separator: ", ")

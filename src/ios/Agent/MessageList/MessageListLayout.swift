@@ -826,7 +826,35 @@ final class MessageListLayout: UICollectionViewLayout {
             scheduleWidthPurge(for: newBounds.width)
             return true
         }
-        return false
+        return pinnedHeightAdjustment(in: cv, to: newBounds) != nil
+    }
+
+    // Let UIKit move the last line in the same bounds transaction as the
+    // keyboard. Do not schedule a scroll after focus or interrupt reading.
+    private func pinnedHeightAdjustment(in cv: UICollectionView, to next: CGRect) -> CGFloat? {
+        guard isAutoScrollPinning, cv.window != nil, !cv.isTracking, !cv.isDecelerating,
+              !suppressContentOffsetAdjustment, !deferSelfSizing,
+              (cv as? NoAnimationCollectionView)?.isApplyingSnapshot != true else { return nil }
+        return Self.bottomAdjustment(from: cv.bounds, to: next, height: cv.contentSize.height,
+                                     top: cv.adjustedContentInset.top, bottom: cv.adjustedContentInset.bottom)
+    }
+
+    static func bottomAdjustment(from old: CGRect, to next: CGRect, height: CGFloat,
+                                 top: CGFloat, bottom: CGFloat) -> CGFloat? {
+        guard old.width == next.width, old.height > 0, next.height > 0,
+              old.height != next.height, height > 0 else { return nil }
+        let previousEnd = max(-top, height + bottom - old.height)
+        guard abs(old.minY - previousEnd) <= 20 else { return nil }
+        let delta = max(-top, height + bottom - next.height) - next.minY
+        return abs(delta) > 0.5 ? delta : nil
+    }
+
+    override func invalidationContext(forBoundsChange newBounds: CGRect) -> UICollectionViewLayoutInvalidationContext {
+        let context = super.invalidationContext(forBoundsChange: newBounds)
+        if let cv = collectionView, let delta = pinnedHeightAdjustment(in: cv, to: newBounds) {
+            context.contentOffsetAdjustment.y = delta
+        }
+        return context
     }
 
     /// Debounced width-change cache purge. Each width change cancels any

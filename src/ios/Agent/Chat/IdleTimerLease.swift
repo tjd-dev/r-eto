@@ -28,6 +28,7 @@ enum IdleTimerLease {
         case backup
         case syncMigration
         case debugMenu
+        case etoBoard
     }
 
     private static let logger = AppLogger(category: "IdleTimerLease")

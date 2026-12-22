@@ -32,18 +32,32 @@ private struct WelcomeMark: View {
 }
 
 struct EtoWelcome: View {
-    // Increase only when a new walkthrough must be completed by everyone.
-    // The previous release's Boolean and chat history do not count.
+    // Keep the upgrade path specific to this diagnostics-only revision.
+    // A future full walkthrough must not skip its other steps.
     #if ETO_FRIENDS
-    static let requiredRevision = 6
+    static let diagnosticsRevision = 7
     #else
-    static let requiredRevision = 3
+    static let diagnosticsRevision = 4
     #endif
+    static let requiredRevision = diagnosticsRevision
 
-    var revisiting = false
+    let revisiting: Bool
+    private let diagnosticsOnly: Bool
     let finish: () -> Void
+
+    init(revisiting: Bool = false, completedRevision: Int = 0, finish: @escaping () -> Void) {
+        self.revisiting = revisiting
+        self.finish = finish
+        // Testers who already finished the previous setup only see the new
+        // choice. Don't reapply their cloud, profile or provider settings.
+        let upgrade = !revisiting && Self.requiredRevision == Self.diagnosticsRevision
+            && completedRevision == Self.diagnosticsRevision - 1
+        diagnosticsOnly = upgrade
+        _step = State(initialValue: upgrade ? .diagnostics : .welcome)
+    }
+
     private enum Step: CaseIterable {
-        case welcome, cloud, profile, claude, access
+        case welcome, cloud, profile, claude, diagnostics, access
     }
 
     private var steps: [Step] {
@@ -54,7 +68,7 @@ struct EtoWelcome: View {
     }
 
     private var stepIndex: Int { steps.firstIndex(of: step) ?? 0 }
-    @State private var step: Step = .welcome
+    @State private var step: Step
     @StateObject private var setup = EtoSetupOptions()
     @State private var draft = EtoProfile(.default)
     @State private var original = EtoProfile(.default)
@@ -79,9 +93,10 @@ struct EtoWelcome: View {
                         .frame(maxWidth: 500)
                 }
             }
+            .background { EtoGlowBackdrop() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if step != .welcome {
+                if step != .welcome && !diagnosticsOnly {
                     ToolbarItem(placement: .cancellationAction) {
                         Button { go(steps[max(0, stepIndex - 1)]) } label: {
                             Label("Back", systemImage: "chevron.backward")
@@ -127,7 +142,7 @@ struct EtoWelcome: View {
     private var pages: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: step == .diagnostics ? 14 : 24) {
                     Spacer(minLength: 0)
                     switch step {
                     case .welcome:
@@ -151,6 +166,11 @@ struct EtoWelcome: View {
                             .multilineTextAlignment(.center)
                         NavigationLink("Privacy Policy") { EtoPrivacyView() }
                             .frame(minHeight: 44)
+                    case .diagnostics:
+                        Image(systemName: "heart.text.square.fill")
+                            .font(.system(size: 38)).foregroundStyle(.tint).accessibilityHidden(true)
+                        heading("Help improve R. Eto", "I rely on diagnostics to fix crashes, freezes and actions Eto misses.")
+                        EtoDiagnosticsSetup()
                     case .access:
                         Image(systemName: "hand.raised.fill")
                             .font(.system(size: 48)).foregroundStyle(.tint).accessibilityHidden(true)
@@ -166,8 +186,10 @@ struct EtoWelcome: View {
                 .padding(.vertical, 16)
                 .frame(maxWidth: 500)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                .id(step)
             }
+            // A long setup page can be scrolled to the bottom. The next
+            // page needs its own scroll position so its heading is visible.
+            .id(step)
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -245,7 +267,9 @@ struct EtoWelcome: View {
                     #if ETO_FRIENDS
                     friends = true
                     #endif
-                    go(.access)
+                    go(.diagnostics)
+                case .diagnostics:
+                    if diagnosticsOnly { finish() } else { go(.access) }
                 case .access: save()
                 }
             } label: {
@@ -261,7 +285,7 @@ struct EtoWelcome: View {
             if step == .claude {
                 Button("Use My Own Provider") {
                     friends = false
-                    go(.access)
+                    go(.diagnostics)
                 }
                 .frame(minHeight: 44)
             }
@@ -279,7 +303,7 @@ struct EtoWelcome: View {
         if step == .access {
             if revisiting { return "Done" }
             let usingFriends = friends && EtoFriends.supported
-            let otherGroups = providers.modelGroups.contains { $0.id != EtoFriends.group }
+            let otherGroups = providers.modelGroups.contains { $0.id != EtoFriends.group && $0.id != EtoFriends.secondaryGroup }
             return usingFriends || otherGroups ? "Start Chatting" : "Continue to Model Setup"
         }
         #endif
@@ -292,6 +316,7 @@ struct EtoWelcome: View {
             else if setup.review { "Continue" }
             else { "Apply Choices" }
         case .profile, .claude: "Continue"
+        case .diagnostics: diagnosticsOnly ? "Done" : "Continue"
         case .access: revisiting ? "Done" : (providers.modelGroups.isEmpty && !EtoBundledKey.isPending ? "Continue to Model Setup" : "Start Chatting")
         }
     }
@@ -325,7 +350,7 @@ struct EtoWelcome: View {
     private func complete() {
         #if ETO_FRIENDS
         EtoFriends.configure(providers, enabled: friends)
-        if friends && EtoFriends.enabled && providers.defaultPrimaryGroupId != EtoFriends.group {
+        if !revisiting && friends && EtoFriends.enabled && providers.defaultPrimaryGroupId == nil {
             providers.defaultPrimaryGroupId = EtoFriends.group
         }
         #endif

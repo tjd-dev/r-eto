@@ -19,6 +19,7 @@ struct AssistantBlockView: View {
     /// down to SelectableMarkdownView (nil for non-text or streaming contexts).
     var onReadAloud: (() -> Void)?
     var onSpeakText: ((String) -> Void)?
+    var onAskFromCard: ((String) -> Bool)?
     var browserPool: BrowserTabPool?
     var toolSnapshots: [ToolSnapshotItem] = []
     @Binding var highlightedBlockId: UUID?
@@ -145,7 +146,7 @@ struct AssistantBlockView: View {
     private var textBlockView: some View {
         switch EtoStationery.presentation(block.content, streaming: isActiveMessage && message.blocks.last?.id == block.id) {
         case .card(let card):
-            EtoStationeryView(card: card)
+            EtoStationeryView(card: card, onAsk: onAskFromCard)
         case .composing:
             Text(AppLocalized("Formatting reply…")).font(.subheadline).foregroundStyle(.secondary)
         case .markdown:
@@ -975,14 +976,14 @@ struct ThinkingBlockView: View {
                 Image("ThinkingIcon")
                     .resizable()
                     .frame(width: 14, height: 14)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.accentColor)
                 Text(AppLocalized("Deep Thinking"))
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.accentColor)
                 if isStreaming {
                     ProgressView()
                         .controlSize(.mini)
-                        .tint(.blue)
+                        .tint(Color.accentColor)
                 }
                 Spacer()
                 // [T-thinking-count-beside-chevron] The character count sits at
@@ -999,11 +1000,11 @@ struct ThinkingBlockView: View {
                         let charCount = max(block.content.count, block.thinkingContentBuffer.count)
                         Text(charCount > 1000 ? "\(charCount / 1000)K" : "\(charCount)")
                             .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundStyle(.blue.opacity(0.6))
+                            .foregroundStyle(.secondary)
                     }
                     Image(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down")
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.blue.opacity(0.5))
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 12)
@@ -1195,11 +1196,11 @@ struct ThinkingBlockView: View {
         .onDisappear {
             ThinkingHitchMonitor.shared.stop(owner: block.id)
         }
-        .background(Color.blue.opacity(0.06))
+        .background(EtoPalette.accentWashColor.opacity(0.06))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.blue.opacity(0.15), lineWidth: 0.5)
+                .stroke(EtoPalette.accentWashColor.opacity(0.15), lineWidth: 0.5)
         )
         .task(id: block.id) {
             // One-shot per-block auto-expand. Runs when this cell first hosts
@@ -1365,7 +1366,7 @@ struct ThinkingLevelSheetView: View {
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.accentColor)
                         .fontWeight(.semibold)
                 }
             }

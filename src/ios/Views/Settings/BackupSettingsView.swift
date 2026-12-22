@@ -814,7 +814,7 @@ struct BackupSettingsView: View {
                             } label: {
                                 Label("Resume", systemImage: "play.circle")
                             }
-                            .tint(.blue)
+                            .tint(Color.accentColor)
                         }
                     }
                 }

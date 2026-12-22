@@ -17,7 +17,7 @@ enum EtoDetails {
         switch block.kind {
         case .shellTool, .fileReadTool, .fileWriteTool, .fileEditTool, .readImageTool, .browserTool, .thinking:
             return true
-        case .memoryTool(let name) where name == "eto_todos": return true
+        case .memoryTool(let name) where name == "eto_todos" || name == "eto_library" || name == "eto_board" || name == EtoThreadRecall.name: return true
         case .memoryTool, .userAskTool, .delegateTool, .info, .text:
             return false
         }

@@ -409,6 +409,7 @@ struct AIChatView: View {
     @State var browseMinisFolder: MinisFolderBrowseTarget?
     @Environment(\.etoBrowser) var etoBrowser
     @Environment(\.etoBrowserBesideChat) var etoBrowserBesideChat
+    @Environment(\.etoSidebarSearchFocused) var etoSidebarSearchFocused
     @AppStorage(EtoDetails.key) var showTechnicalDetails = false
     @State var showBrowserSheet = false
     @State var showTerminal = false
@@ -443,6 +444,8 @@ struct AIChatView: View {
     @StateObject var voiceVM = VoiceInputViewModel()
     @State var walkie = EtoWalkie()
     @State var showWalkie = false
+    @State var showBoard = false
+    @State var showRailTodos = false
     @AppStorage("splitColumnVisibility") var etoColumnVisibility = "all"
 
     // Ordinary chats place More in the composer and Back above the transcript.
@@ -452,6 +455,11 @@ struct AIChatView: View {
     }
 
     func etoBack() {
+        if composerKeyboardCanShow {
+            inputFocused = false
+            if voiceVM.isEditingTranscript { voiceVM.endEditing(resume: false) }
+            return
+        }
         if etoBrowser?.isWide == true {
             let showingCanvas = etoBrowser?.isPresented == true
             etoBrowser?.close()
@@ -470,7 +478,7 @@ struct AIChatView: View {
     }
 
     var etoCanTalk: Bool {
-        isChatViewVisible && !pageLeaveLatch.isLeaving && UIApplication.shared.applicationState == .active
+        EtoSpeaking.enabled && isChatViewVisible && !pageLeaveLatch.isLeaving && UIApplication.shared.applicationState == .active
             && !isReadOnly && !titleIsVisuallyLocked && !isChatSearchActive && !hasOverlayPresented
             && vm.kernelStatus == .booted && !vm.isLoadingSession && !vm.isSuspended && !vm.isCompacting
             && !hasWalkieDraft
@@ -482,7 +490,8 @@ struct AIChatView: View {
     /// [UI-261025-03] The system shows this page's bars in its vertical bar
     /// (iPhone Duo's outer screen, its inner screen in landscape): the scroll
     /// jumps and read replies are bar items then (ChatVerticalBarItems).
-    @State var chatUsesVerticalBar = false
+    // Match the list before the probe attaches so the composer never flashes its own menu.
+    @State var chatUsesVerticalBar = VerticalBarProbe.sceneUsesVerticalBar()
     /// [FIX-261030-15] True while the bar-item installer has not got its "..."
     /// onto the navigation item: the toolbar's SwiftUI "..." is shown instead.
     @State var navMenuFallbackShown = false
@@ -629,7 +638,6 @@ struct AIChatView: View {
         // the button row with its own bottom padding.
         var height: CGFloat = inlineComposer ? 8 : (hasAttachments ? 11 : 16) + 10 + composerBottomRowHeight
         var rows: CGFloat = inlineComposer ? 1 : 2
-        if showWalkie { height += 62; rows += 1 }
         if hasAttachments { height += min(attachmentGridHeight, 160) + 8; rows += 1 }
         if !vm.pastedTexts.isEmpty { height += composerPastedRowHeight; rows += 1 }
         return height + (rows - 1) * 5   // the box's VStack spacing
@@ -716,17 +724,23 @@ struct AIChatView: View {
     /// (file was deleted, the session was pruned, or iCloud hasn't synced yet).
     @State var missingMinisFileName: String?
 
+    @Environment(\.layoutDirection) private var backDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceBackMotion
     private var threadBackButton: some View {
-        let wide = etoBrowser?.isWide == true
+        let wide = etoBrowser?.isWide == true || etoBrowserBesideChat
+        let keyboard = composerKeyboardCanShow
         let main = EtoMainChat.shared.isMain(vm.sessionId ?? draftId)
         return Button { [composerActions] in composerActions.send(.back) } label: {
-            Image(systemName: wide ? "sidebar.leading" : "chevron.backward")
+            Image(systemName: wide ? (keyboard ? "chevron.down" : "sidebar.leading") : "chevron.backward")
+                .rotationEffect(.degrees(!wide && keyboard ? (backDirection == .rightToLeft ? 90 : -90) : 0))
+                .animation(reduceBackMotion ? nil : .easeInOut(duration: 0.24), value: keyboard)
                 .font(.system(size: 17, weight: .medium))
                 .frame(width: 44, height: 44)
                 .floatingGlass(Circle(), interactive: true)
         }
         .accessibilityIdentifier("eto.chat.back")
-        .accessibilityLabel(wide ? Text("Toggle Sidebar") : Text("Back"))
+        .accessibilityLabel(keyboard ? Text("Dismiss Keyboard") :
+            (wide ? (etoBrowserBesideChat || etoColumnVisibility == "detailOnly" ? Text("Chat List") : Text("Hide Sidebar")) : Text("Back")))
         .contextMenu {
             if main {
                 EtoThreadMenu(title: AppLocalized("Threads"), canEdit: titlePillSession != nil, compact: true) {
@@ -740,23 +754,30 @@ struct AIChatView: View {
         }
     }
 
-    // Duo supplies its own list control beside the browser and in the vertical bar.
+    private var keyboardInRail: Bool {
+        composerKeyboardCanShow && (chatUsesVerticalBar || (etoBrowserBesideChat && VerticalBarProbe.sceneUsesVerticalBar()))
+    }
+
     @ViewBuilder private var chatHeaderActions: some View {
         if showsFloatingEto {
             HStack(spacing: 0) {
-                if etoComposerNavigation && !etoBrowserBesideChat { threadBackButton }
-                Spacer(minLength: 0)
-                Button { [composerActions, open = $showWalkie] in
-                    composerActions.send(.releaseFocus)
-                    open.wrappedValue.toggle()
-                } label: {
-                    Image(systemName: showWalkie ? "xmark" : "waveform")
-                        .font(.system(size: 19, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                        .floatingGlass(Circle(), interactive: true)
+                if !chatUsesVerticalBar && !keyboardInRail && (etoComposerNavigation || etoBrowserBesideChat || composerKeyboardCanShow
+                    || (etoBrowser?.isWide == true && etoColumnVisibility == "detailOnly")) {
+                    threadBackButton
                 }
-                .accessibilityLabel(showWalkie ? Text("Close Walkie-Talkie") : Text("Walkie-Talkie"))
-                .accessibilityIdentifier("eto.chat.walkie")
+                Spacer(minLength: 0)
+                // The inner chat column loses its rail trait when the browser
+                // takes the outer edge. The browser now owns the button.
+                if EtoSpeaking.enabled && !chatUsesVerticalBar && !(etoBrowserBesideChat && VerticalBarProbe.sceneUsesVerticalBar()) {
+                    Button { [composerActions] in composerActions.send(.toggleWalkie) } label: {
+                        Image(systemName: showWalkie ? "xmark" : "waveform")
+                            .font(.system(size: 19, weight: .semibold))
+                            .frame(width: 44, height: 44)
+                            .floatingGlass(Circle(), interactive: true)
+                    }
+                    .accessibilityLabel(showWalkie ? Text("Close Walkie-Talkie") : Text("Walkie-Talkie"))
+                    .accessibilityIdentifier("eto.chat.walkie")
+                }
             }
             .buttonStyle(.plain)
             .foregroundStyle(.primary)
@@ -779,13 +800,14 @@ struct AIChatView: View {
     }
 
     // Preserve the title editor and model warnings when moving the Duo's
-    // principal item into the space reserved above the messages.
+    // principal item over the scrolling transcript.
     @ViewBuilder private var compactChatHeader: some View {
         if chatUsesVerticalBar, !etoBrowserBesideChat,
            !EtoMainChat.shared.isMain(vm.sessionId ?? draftId) || etoModelProblem != nil {
-            chatNavPrincipalContent.frame(height: 60)
+            floatingChatTitle.frame(height: 60)
         } else {
             etoMenu(size: 46)
+                .background(.regularMaterial, in: Circle().inset(by: 7))
         }
     }
 
@@ -805,18 +827,6 @@ struct AIChatView: View {
                 .padding(.horizontal, 58)
                 .padding(.top, 3)
                 .frame(maxWidth: .infinity)
-                .background {
-                    // Text scrolls behind the status bar and the floating menu.
-                    VStack(spacing: 0) {
-                        ChatColors.background
-                        LinearGradient(colors: [ChatColors.background, ChatColors.background.opacity(0)],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: 20)
-                    }
-                    .padding(.bottom, -12)
-                    .ignoresSafeArea(.container, edges: .top)
-                    .allowsHitTesting(false)
-                }
                 .transition(.opacity)
         }
     }
@@ -971,6 +981,7 @@ struct AIChatView: View {
                         // composer moves down so the two rows share a centre;
                         // with it up the composer rides the keyboard as before.
                         // [UI-261025-06] verticalBarComposerOffset: also in voice mode.
+                        .preference(key: EtoComposerOffsetKey.self, value: verticalBarComposerOffset)
                         .offset(y: verticalBarComposerOffset)
                         .animation(.easeInOut(duration: 0.2), value: verticalBarComposerOffset)
                         // [T-p1-delegate-task] Hosted on the stable VStack, not on
@@ -1032,7 +1043,7 @@ struct AIChatView: View {
                 // only acts when the player is expanded; otherwise it's a no-op.
                 .simultaneousGesture(
                     TapGesture().onEnded {
-                        if vm.speakEnabled && vm.speechPlayerExpanded {
+                        if EtoSpeaking.enabled && vm.speakEnabled && vm.speechPlayerExpanded {
                             withAnimation(.easeInOut(duration: 0.16)) {
                                 vm.speechPlayerExpanded = false
                             }
@@ -1125,9 +1136,9 @@ struct AIChatView: View {
         })
     }
 
-    private var chatWithNavigation: some View {
+    private var chatDropSurface: some View {
         ChatRenderLayer { chatSurface }
-        .background(ChatColors.background)
+        .background(chatBackdrop)
         .onDrop(of: [.image, .movie, .fileURL, .data], isTargeted: $isDropTargeted) { providers in
             handleDropProviders(providers)
             return true
@@ -1136,20 +1147,31 @@ struct AIChatView: View {
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: 16)
                     .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8]))
-                    .background(Color.accentColor.opacity(0.08).clipShape(RoundedRectangle(cornerRadius: 16)))
+                    .background(EtoPalette.accentWashColor.opacity(0.08).clipShape(RoundedRectangle(cornerRadius: 16)))
                     .padding(8)
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    private var chatWithHeader: some View {
+        chatDropSurface
         .environment(\.chatSessionId, vm.sessionId)
         .modifier(NavBarStyleModifier(topSafeAreaInset: $topSafeAreaInset))
+        .overlay { chatClockFade }
         .overlay(alignment: .top) { chatSprite }
         .overlay(alignment: .top) { chatHeaderActions }
         .overlay(alignment: .top) {
-            if !showWalkie {
-                EtoWalkieFeedback(walkie: walkie, bottomInset: max(64, inputBarHeight - verticalBarComposerOffset))
+            if EtoSpeaking.enabled {
+                if showWalkie {
+                    EtoFloatingWalkie(walkie: walkie, actions: composerActions, available: etoCanTalk,
+                                      hasDraft: hasWalkieDraft, close: { showWalkie = false })
+                } else {
+                    EtoWalkieFeedback(walkie: walkie, bottomInset: max(64, inputBarHeight - verticalBarComposerOffset))
+                }
             }
         }
+        .animation(reduceBackMotion ? nil : .snappy(duration: 0.22), value: showWalkie)
         .onChange(of: showsFloatingEto) { _, visible in
             if !visible { showWalkie = false }
         }
@@ -1218,14 +1240,55 @@ struct AIChatView: View {
             }
         }
         .onChange(of: titleIsVisuallyLocked) { _, locked in
+            if locked { showBoard = false }
             if locked && etoBrowser?.owner === vm { etoBrowser?.close() }
         }
         // [UI-261025-03] iPhone Duo's vertical bar: the scroll jumps and read
         // replies as the column's bottom group (nothing outside it).
         .background(chatVerticalBarItems)
+        .sheet(isPresented: $showRailTodos) { EtoTodoList() }
+        .sheet(isPresented: $showBoard) {
+            EtoBoardView(vm: vm, board: vm.etoBoard, actions: composerActions)
+        }
+        .navigationBarBackButtonHidden(keyboardInRail || (chatUsesVerticalBar && showsFloatingEto && etoBrowser != nil))
+        .toolbar {
+            if chatUsesVerticalBar && showsFloatingEto && !etoBrowserBesideChat, let browser = etoBrowser {
+                ToolbarItem(placement: .topBarLeading) {
+                    EtoTurningBack(down: keyboardInRail, title: browser.isWide ? "Chat List" : "Back") {
+                        [composerActions] in composerActions.send(.back)
+                    }
+                }
+                .minisVisibilityPriority(.highest)
+                if EtoSpeaking.enabled && !browser.isWide {
+                    ToolbarItem(placement: .topBarLeading) { EtoRailWalkie(browser: browser) }
+                        .minisVisibilityPriority(.highest)
+                }
+            }
+        }
+        .onChange(of: keyboardInRail, initial: true) { _, active in
+            etoBrowser?.rail.dismissKeyboard = active
+        }
+        .onChange(of: etoCanTalk, initial: true) { _, ready in
+            if ready { etoBrowser?.rail.deliver(to: vm.sessionId ?? draftId, actions: composerActions) }
+        }
         .background(VerticalBarProbe(usesVerticalBar: $chatUsesVerticalBar))
         // [FEAT-261108-03 G5] The minimized floating bubble's slot in the bar.
         .background(FloatingVerticalBarReporter(key: chatVerticalBarKey, visible: isChatViewVisible))
+    }
+
+    /// Eto: the greeting's light, held still once there is something to read.
+    private var chatBackdrop: some View {
+        EtoGlowBackdrop(place: .chat, drifts: vm.messages.isEmpty)
+    }
+
+    @ViewBuilder private var chatClockFade: some View {
+        if !vm.messages.isEmpty, vm.kernelStatus == .booted {
+            EtoClockFade(bannersHeight: topBannersHeight)
+        }
+    }
+
+    private var chatWithNavigation: some View {
+        chatWithHeader
         .sheet(item: $titlePillEditSession) { session in
             SessionEditSheet(session: session) { newTitle, newCategory in
                 Task {
@@ -1938,6 +2001,9 @@ struct AIChatView: View {
                 }
             } else {
                 minisLogger.info("🔄SESSION AIChatView.onAppear nil sessionId — draft mode")
+                if vm.inputText.isEmpty, let text = etoBrowser?.rail.takeDraft(for: draftId) {
+                    vm.inputText = text
+                }
                 // Draft session — auto-focus input for immediate typing
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     guard !showWalkie, !hasOverlayPresented, canRunDelayedComposerFocus("draft") else { return }
@@ -1949,6 +2015,12 @@ struct AIChatView: View {
             injectPendingTransferIfNeeded()
             isChatViewVisible = true
             etoBrowser?.visibleChat = vm
+            etoBrowser?.chatActions = composerActions
+            if EtoSpeaking.enabled { etoBrowser?.rail.visibleWalkie = walkie }
+            if let id = etoBrowser?.rail.openBoardFor, id == vm.sessionId ?? draftId {
+                etoBrowser?.rail.openBoardFor = nil
+                if showsFloatingEto { showBoard = true }
+            }
             pageLeaveLatch.markAppeared()
             // [T-crash-breadcrumbs] Which page is on screen - a hash, never the title.
             let crumbChat = "chat:" + CrashBreadcrumbs.hash8(vm.sessionId ?? vm.draftId ?? "draft")
@@ -2017,7 +2089,13 @@ struct AIChatView: View {
         .onDisappear {
             isChatViewVisible = false
             showWalkie = false
-            if etoBrowser?.visibleChat === vm { etoBrowser?.visibleChat = nil }
+            etoBrowser?.rail.discard(for: vm.sessionId ?? draftId)
+            if etoBrowser?.visibleChat === vm {
+                etoBrowser?.rail.dismissKeyboard = false
+                etoBrowser?.visibleChat = nil
+                etoBrowser?.chatActions = nil
+                etoBrowser?.rail.visibleWalkie = nil
+            }
             vm.chatOnScreenCount = max(0, vm.chatOnScreenCount - 1)   // [T-unread-dot-while-viewing]
             CrashBreadcrumbs.record("page.hide",
                                     detail: "chat:" + CrashBreadcrumbs.hash8(vm.sessionId ?? vm.draftId ?? "draft"))

@@ -250,10 +250,10 @@ check("the base inset has the absorbed part taken out, and the committed height 
 check("a composer that grows back is given its space at once",
       representable.contains("composerLiveHeight?.onChange = { [weak coord] in coord?.composerLiveHeightDidChange() }")
       && scroll.contains("let give = composerShrink.release(live: live)"))
-check("a pinned shrink is glided, a growth is not",
-      representable.contains("if !wasSmaller {\n                    coord.glideContentDown(fromOffsetY: offsetBeforeBaseChange, duration: glideDuration)\n                }")
+check("glide a pinned shrink or Duo lift, not ordinary growth",
+      representable.contains("if !wasSmaller || liftingComposer {\n                    coord.glideComposerChange(fromOffsetY: offsetBeforeBaseChange, duration: glideDuration)\n                }")
       && representable.contains("let offsetBeforeBaseChange = cv.contentOffset.y"))
-let glideFn = scroll.components(separatedBy: "func glideContentDown(fromOffsetY oldY: CGFloat, duration: CFTimeInterval = 0.25) {").dropFirst().first?
+let glideFn = scroll.components(separatedBy: "func glideComposerChange(fromOffsetY oldY: CGFloat, duration: CFTimeInterval = 0.25) {").dropFirst().first?
     .components(separatedBy: "\n        func ").first ?? ""
 check("the glide is additive, presentation-only and honours Reduce Motion",
       glideFn.contains("glide.isAdditive = true") && glideFn.contains("CABasicAnimation(keyPath: \"bounds.origin\")")

@@ -42,7 +42,6 @@ extension AIChatView {
         return ZStack {
             CollectionViewMessageListV3(
                 vm: vm,
-                inputFocused: inputFocused,
                 onRetryMessage: { [vm] in vm.retryFromMessage($0); vm.forceScrollToBottom.send() },
                 onRetryLast: { [vm] in vm.retry(); vm.forceScrollToBottom.send() },
                 // [T-ios-assistant-header-open-soul] Routed through the same
@@ -77,8 +76,9 @@ extension AIChatView {
                 composerDrop: verticalBarComposerOffset,
                 // [FEAT-261025-03] The trailing thumbnail, in the list's space.
                 previewDock: toolPreviewDock?.shifted(byX: -messageListGlobalMinX),
-                // Reserve the 60-point menu target and the fade beneath it.
-                extraTopInset: Self.listTopInset(forTopBanners: topBannersHeight) + (showsFloatingEto ? 80 : 0),
+                // The first row rests below the 60-point orb menu. This is a
+                // scroll inset, so later rows pass underneath the floating orb.
+                extraTopInset: Self.listTopInset(forTopBanners: topBannersHeight) + (showsFloatingEto ? 68 : 0),
                 composerLiveHeight: composerLiveHeight,
                 // [PERF-261103-01] Rows are on screen: the loading dots go.
                 // No fade: the rows are already drawn under the card, and a
@@ -104,7 +104,11 @@ extension AIChatView {
                 if vm.messages.isEmpty || vm.isLoadingSession { composerActions.send(.releaseFocus) }
             })
         }
-        .background(EtoWalkieGesture(walkie: walkie, actions: composerActions, enabled: !showWalkie && etoCanTalk))
+        .background {
+            if EtoSpeaking.enabled {
+                EtoWalkieGesture(walkie: walkie, actions: composerActions, enabled: !showWalkie && etoCanTalk)
+            }
+        }
         .overlay(alignment: .bottom) {
             // Open the overlay only when at least one button will actually
             // render — i.e. the gate is the OR of the two buttons' own

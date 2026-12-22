@@ -41,6 +41,21 @@ extension AIChatView {
             case .releaseFocus: inputFocused = false; return true
             case .back: etoBack(); return true
             case .editTitle: titlePillEditSession = titlePillSession; return true
+            case .openBoard:
+                guard showsFloatingEto, isChatViewVisible, vm.remoteDeviceId == nil else { return false }
+                inputFocused = false
+                showWalkie = false
+                showBoard = true
+                return true
+            case .presentWalkie:
+                guard EtoSpeaking.enabled, showsFloatingEto, isChatViewVisible else { return false }
+                showWalkie = true
+                return true
+            case .toggleWalkie:
+                guard EtoSpeaking.enabled, showsFloatingEto, isChatViewVisible else { return false }
+                inputFocused = false
+                showWalkie.toggle()
+                return true
             case .cancelWalkie: walkie.cancel(); return true
             case .walkieAvailable: return etoCanTalk
             case .walkieMessage(let text):
@@ -48,7 +63,8 @@ extension AIChatView {
                 // A standalone spoken turn must never consume a draft, attachments
                 // or an edit, or interpret speech as a local slash command.
                 vm.forceScrollToBottom.send()
-                vm.sendWalkieMessage(text)
+                guard vm.sendWalkieMessage(text) else { return false }
+                Haptics.notify(.success)
                 return true
             case .send: performSend(); return true
             case .enqueue: performEnqueue(); return true
@@ -119,11 +135,6 @@ extension AIChatView {
             // before its modifier chain so each opaque step copies a pointer,
             // not the whole composer (30 dynamic stack buffers in this closure).
             AnyView(VStack(spacing: 5) {
-                if showWalkie {
-                    EtoWalkiePanel(walkie: walkie, actions: composerActions,
-                                   available: etoCanTalk, hasDraft: hasWalkieDraft)
-                        .accessibilityAction(.escape) { showWalkie = false }
-                }
                 // [T-paste-placeholder] Stashed long pastes referenced by the
                 // draft. Removal also strips the literal from the input text.
                 if !vm.pastedTexts.isEmpty {

@@ -1367,9 +1367,9 @@ extension ConfigRegistry {
         r.register(AppStorageBoolField(
             path: "chat.autoCompact",
             displayName: "Auto-Compact",
-            description: "When a chat nears its model's context limit, compact older messages into a summary and send without asking. false (default) = ask first (\"Context Near Capacity\" dialog); true = compact automatically, in every chat. The dialog's \"Compact & Enable Auto-Compact\" button sets it to true.",
+            description: "When a chat nears its model's context limit, compact older messages into a summary and send without asking. false = ask first (\"Context Near Capacity\" dialog); true = compact automatically, in every chat. The dialog's \"Compact & Enable Auto-Compact\" button sets it to true.",
             userDefaultsKey: AIChatViewModel.autoCompactKey,
-            defaultValue: false
+            defaultValue: true
         ))
         // [T-minis-config-coverage] Settings → Appearance → Thinking; same key
         // the thinking block's long-press menu writes (ThinkingAutoExpand.key).

@@ -705,6 +705,7 @@ final class AIChatViewModel: ObservableObject, SpeechControlling {
 
     // MARK: - Published State
 
+    let etoBoard = EtoBoard()
     @Published var messages: [ChatMessage] = []
     /// [T-in-chat-search] "Search in Chat" for this conversation. Not
     /// @Published: the search bar and the highlighted rows observe it

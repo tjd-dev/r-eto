@@ -64,7 +64,7 @@ struct ModelGroupsView: View {
                             } label: {
                                 Label("Edit", systemImage: "pencil")
                             }
-                            .tint(.blue)
+                            .tint(Color.accentColor)
                         }
                     }
                     .onMove(perform: moveGroups)
@@ -108,14 +108,16 @@ struct ModelGroupsView: View {
                         ),
                         voiceDirection: .input
                     )
-                    GroupSlotPicker(
-                        label: "Voice Output",
-                        selection: Binding(
-                            get: { store.voiceOutputGroupId },
-                            set: { store.voiceOutputGroupId = $0 }
-                        ),
-                        voiceDirection: .output
-                    )
+                    if EtoSpeaking.enabled {
+                        GroupSlotPicker(
+                            label: "Voice Output",
+                            selection: Binding(
+                                get: { store.voiceOutputGroupId },
+                                set: { store.voiceOutputGroupId = $0 }
+                            ),
+                            voiceDirection: .output
+                        )
+                    }
                     GroupSlotPicker(
                         label: "Vision Input",
                         selection: Binding(
@@ -127,7 +129,11 @@ struct ModelGroupsView: View {
                 } header: {
                     Text("Defaults")
                 } footer: {
-                    Text("Primary is used for main agent tasks. Sub is used for lightweight tasks like title generation. Voice Input/Output pick a group whose audio-capable models drive speech-to-text and text-to-speech; if none is set, the offline System voice is used. Vision Input picks a group whose image-capable models describe images when the chat model cannot see them itself; if none is set, models without vision cannot read images at all.")
+                    if !EtoSpeaking.enabled {
+                        Text("Primary handles agent tasks. Sub handles smaller tasks like generating titles. Voice Input transcribes dictation. Vision Input describes images for models without vision.")
+                    } else {
+                        Text("Primary is used for main agent tasks. Sub is used for lightweight tasks like title generation. Voice Input/Output pick a group whose audio-capable models drive speech-to-text and text-to-speech; if none is set, the offline System voice is used. Vision Input picks a group whose image-capable models describe images when the chat model cannot see them itself; if none is set, models without vision cannot read images at all.")
+                    }
                 }
             }
 

@@ -121,11 +121,11 @@ check("the drawer check asks the rule as not user-initiated, with the live state
       drawerGate.contains("listDrawerPresence?.isOpen ?? false")
       && drawerGate.contains("ComposerKeyboardRules.shouldAutoFocus(listDrawerOpen: open, userInitiated: false)"))
 check("a new chat appearing (draft, +0.6 s) goes through the gate",
-      chat.contains("guard !hasOverlayPresented, canRunDelayedComposerFocus(\"draft\") else { return }"))
+      chat.contains("guard !showWalkie, !hasOverlayPresented, canRunDelayedComposerFocus(\"draft\") else { return }"))
 check("a reply ending (Auto-Focus Input After Reply, +1.5 s) goes through the gate",
-      chat.contains("guard !hasOverlayPresented, canRunDelayedComposerFocus(\"after-reply\") else { return }"))
+      chat.contains("guard !showWalkie, !hasOverlayPresented, canRunDelayedComposerFocus(\"after-reply\") else { return }"))
 check("a reply ending with a hardware keyboard (immediate) asks the drawer check first",
-      chat.contains("if SoftKeyboardTracker.shared.hardwareKeyboardInUse {\n                    guard listDrawerAllowsAutoFocus(\"after-reply hardware\") else { return }"))
+      chat.contains("if SoftKeyboardTracker.shared.hardwareKeyboardInUse {\n                    guard !showWalkie, listDrawerAllowsAutoFocus(\"after-reply hardware\") else { return }"))
 check("a share or a moved draft arriving goes through the gate",
       share.contains("guard self.canRunDelayedComposerFocus(\"share\") else { return }")
       && share.contains("guard self.canRunDelayedComposerFocus(\"transfer\") else { return }"))
@@ -137,7 +137,7 @@ check("leaving the foreground over an open drawer releases the composer (binding
 check("the foreground return itself starts no focus", !scene.contains("inputFocused = true"))
 
 print("\n4. A focus the user asks for is not held back")
-check("a tap on the composer's bar", inputBar.contains(".onTapGesture { inputFocused = true }"))
+check("a tap on the composer's bar", inputBar.contains(".onTapGesture { if !showWalkie { inputFocused = true } }"))
 check("swipe up on an empty composer", inputBar.contains("} else if swipedUp && !hasText && !inputFocused {"))
 check("Edit message", inputBar.contains("vm.editMessage(id)\n                inputFocused = true"))
 check("the slash button", controls.contains("vm.showSlashMenuOverInput()\n                inputFocused = true"))

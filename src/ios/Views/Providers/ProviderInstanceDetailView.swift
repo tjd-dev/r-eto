@@ -49,7 +49,7 @@ struct ProviderInstanceDetailView: View {
                 #if ETO_FRIENDS
                 if instance.id == EtoFriends.instance {
                     List {
-                        Label("Claude Sonnet 5", systemImage: "checkmark.circle")
+                        ForEach(EtoFriends.models, id: \.id) { Label($0.displayName, systemImage: "checkmark.circle") }
                         Text("This beta uses Apple App Attest. No API key is needed. To turn it off, go to Settings → Personalize Eto & Manage Access.")
                         NavigationLink("Privacy Policy") { EtoPrivacyView() }
                     }

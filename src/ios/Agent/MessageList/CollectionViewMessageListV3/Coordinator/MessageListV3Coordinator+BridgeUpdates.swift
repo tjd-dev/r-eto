@@ -88,13 +88,14 @@ extension CollectionViewMessageListV3.Coordinator {
             // "Read from Start": replay this whole reply via TTS. Only for assistant
             // messages; disabled while it's the actively-streaming reply.
             bridge.isStreaming = isActive
-            bridge.onReadAloud = (message.role == .assistant)
+            bridge.onReadAloud = EtoSpeaking.enabled && (message.role == .assistant)
                 ? { [weak vm] in vm?.readReplyFromStart(message) }
                 : nil
             // [T-selection-menu-minis-tts] "Read Selection" from the text
             // selection menu — speaks the selected snippet via the Minis TTS
             // stack (sanitizer + provider voices + fail-over).
-            bridge.onSpeakText = { [weak vm] text in vm?.speakText(text) }
+            bridge.onSpeakText = EtoSpeaking.enabled ? { [weak vm] text in vm?.speakText(text) } : nil
+            bridge.onAskFromCard = vm.canAskFromCard ? { [weak vm] text in vm?.askFromCard(text) ?? false } : nil
             // [T-multi-select-share] Replaces "Copy Screenshot" (which stitched a
             // live-scrolled screenshot of one question + answer): open the share
             // picker with this message's unit already selected.

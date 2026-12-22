@@ -72,7 +72,6 @@ import UniformTypeIdentifiers
 /// - **O(1) message lookup**: UUID index rebuilt on each snapshot
 struct CollectionViewMessageListV3: UIViewControllerRepresentable {
     @ObservedObject var vm: AIChatViewModel
-    var inputFocused: Bool
     var onRetryMessage: ((UUID) -> Void)?
     var onRetryLast: (() -> Void)?
     /// [T-ios-assistant-header-open-soul] Tap on the assistant identity row.
@@ -209,6 +208,7 @@ struct CollectionViewMessageListV3: UIViewControllerRepresentable {
         // the composer's timing when this change came from its drop.
         let glideDuration = Coordinator.composerDropGlideDuration(
             previousDrop: coord.appliedComposerDrop, newDrop: composerDrop)
+        let liftingComposer = coord.appliedComposerDrop - composerDrop > 0.5
         coord.appliedComposerDrop = composerDrop
         if baseChanged {
             let cv = vc.collectionView!
@@ -256,8 +256,10 @@ struct CollectionViewMessageListV3: UIViewControllerRepresentable {
                 // absorbed (composer collapsed with nothing new below it):
                 // the content still has to come down to the composer, but as a
                 // glide, not as a one-frame drop 380 ms after the fact.
-                if !wasSmaller {
-                    coord.glideContentDown(fromOffsetY: offsetBeforeBaseChange, duration: glideDuration)
+                // On Duo the row also lifts out of its resting position before the
+                // keyboard arrives. Match that motion without a second scroll.
+                if !wasSmaller || liftingComposer {
+                    coord.glideComposerChange(fromOffsetY: offsetBeforeBaseChange, duration: glideDuration)
                 }
             }
         }
@@ -296,15 +298,6 @@ struct CollectionViewMessageListV3: UIViewControllerRepresentable {
             coord.flushPendingSnapshotIfNeeded(caller: "updateUIVC-backstop")
         }
 
-        if inputFocused != coord.lastInputFocused {
-            let wasNearBottom = coord.scrollMode == .autoScrolling && coord.isNearBottom()
-            coord.lastInputFocused = inputFocused
-            if wasNearBottom {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak coord] in
-                    coord?.scrollToBottomNow(animated: true)
-                }
-            }
-        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }

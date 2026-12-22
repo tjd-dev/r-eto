@@ -73,8 +73,12 @@ extension ContentView {
                 if !fabDidDrag { switchToSession(Self.makeNewSessionId()) }
             case .newChatInGroup(let groupId):
                 switchToSession(Self.makeNewSessionId(groupId: groupId))
-            case .openSearch:
-                focusSearch()
+            case .draftFromSearch:
+                guard !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+                let id = Self.makeNewSessionId()
+                etoBrowser.rail.draft = (id, searchText)
+                dismissSearch()
+                switchToSession(id, animated: true)
             }
         }
     }

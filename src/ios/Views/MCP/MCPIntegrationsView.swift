@@ -61,7 +61,7 @@ struct MCPIntegrationsView: View {
                             } label: {
                                 Label(AppLocalized("Tools"), systemImage: "arrow.clockwise")
                             }
-                            .tint(.blue)
+                            .tint(Color.accentColor)
                         }
                     }
                     .onDelete { offsets in

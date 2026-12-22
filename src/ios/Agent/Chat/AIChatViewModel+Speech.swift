@@ -59,6 +59,7 @@ extension AIChatViewModel {
     /// reply split into sentences. No-op while that reply is still streaming (the
     /// caller greys the menu item out, but we guard here too).
     func readReplyFromStart(_ message: ChatMessage) {
+        guard EtoSpeaking.enabled else { return }
         // Build the reply's plain text from its text blocks.
         let fullText = message.blocks
             .compactMap { block -> String? in
@@ -200,6 +201,7 @@ extension AIChatViewModel {
     /// When Background Speak is enabled, configures audio session for .playback
     /// so TTS continues in the background and keeps the process alive.
     func speakText(_ rawText: String) {
+        guard EtoSpeaking.enabled else { return }
         resetReplyTTSEngine()
         // Strip emoji / non-speakable glyphs before TTS.
         let text = VoiceTextSanitizer.sanitize(rawText)
@@ -394,6 +396,7 @@ extension AIChatViewModel {
     /// (all of which go through `speakQueued` / `feedDynamicTTS`) obey the same
     /// rule.
     private var canSpeakNow: Bool {
+        guard EtoSpeaking.enabled else { return false }
         let state = VoiceOutputState.shared
         if turnFromWalkie && EtoWalkie.replySpeech == .off { return false }
         return TurnSpeechGate.canSpeak(turnSpeechOverride,
@@ -408,7 +411,7 @@ extension AIChatViewModel {
     var turnWantsReplySpeech: Bool {
         // Only an explicit per-turn request (Walkie-Talkie or Shortcut)
         // can speak. Older installs may still have the global switch on.
-        TurnSpeechGate.wantsSpeech(turnSpeechOverride, globalEnabled: false)
+        EtoSpeaking.enabled && TurnSpeechGate.wantsSpeech(turnSpeechOverride, globalEnabled: false)
     }
 
     /// The queued audio player serves both Pocket TTS and cloud voices.

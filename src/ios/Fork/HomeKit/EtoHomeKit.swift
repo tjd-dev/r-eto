@@ -47,24 +47,36 @@ enum EtoHomeKit {
     }
 
     @MainActor
-    static func run(_ args: [String: Any], sessionID: String?) async throws -> (String, Bool) {
-        guard let (action, options) = request(args) else { return ("Invalid HomeKit request. Nothing changed.", false) }
+    static func run(_ args: [String: Any], sessionID: String?,
+                    diagnostic: (String) -> Void = { _ in }) async throws -> (String, Bool) {
+        guard let (action, options) = request(args) else {
+            diagnostic("invalid_args")
+            return ("Invalid HomeKit request. Nothing changed.", false)
+        }
         let preview = (tool.propertyOrdering ?? []).compactMap { key in
             options[key].map { "--\(key) \($0)" }
         }.joined(separator: " ")
         let decision = await OffloadPermissionManager.shared.checkPermission(
             for: "apple-homekit", sessionId: sessionID, fullCommand: "apple-homekit \(action) \(preview)")
-        if case .denied(let reason) = decision { return (reason, false) }
+        if case .denied(let reason) = decision {
+            diagnostic("permission_denied")
+            return (reason, false)
+        }
         try Task.checkCancellation()
         // HomeKit delivers callbacks on the main queue. Wait only off that queue.
-        let job = Task.detached(priority: .userInitiated) { () throws -> (String, Bool) in
+        let job = Task.detached(priority: .userInitiated) { () throws -> (String, Bool, String?) in
             try Task.checkCancellation()
             let result = eto_homekit_run(action, options) { Task.isCancelled }
             let success = result["ok"] as? Bool == true
             let payload = result[success ? "data" : "error"] ?? result
             let data = try JSONSerialization.data(withJSONObject: payload)
-            return (String(decoding: data, as: UTF8.self), success)
+            let fields = payload as? [String: Any]
+            let incomplete = success && action == "get" && fields?["incomplete"] as? Bool == true
+            let code = success ? (incomplete ? "partial_read" : nil) : fields?["code"] as? String
+            return (String(decoding: data, as: UTF8.self), success, code)
         }
-        return try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
+        let (text, success, code) = try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
+        if let code { diagnostic(code) }
+        return (text, success)
     }
 }

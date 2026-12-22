@@ -71,6 +71,11 @@ extension ChatStore {
     }
 
     func setMemoryEnabled(sessionId: String, enabled: Bool) {
+        if !enabled {
+            Task { @MainActor in
+                EtoLibrary.shared.change { try $0.clear(thread: sessionId, dreamsOnly: true) }
+            }
+        }
         let sql = "UPDATE sessions SET memory_enabled = ? WHERE id = ?"
         var stmt: OpaquePointer?
         if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {

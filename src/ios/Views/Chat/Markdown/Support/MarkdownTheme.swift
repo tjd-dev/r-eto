@@ -62,7 +62,7 @@ struct SelectableMarkdownTheme {
     var labelColor: UIColor { .label }
     var secondaryLabelColor: UIColor { .secondaryLabel }
     var accentColor: UIColor { .systemOrange }
-    var linkColor: UIColor { .systemBlue }
+    var linkColor: UIColor { EtoPalette.accentUIColor }
     var codeBlockBackground: UIColor {
         UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.15, alpha: 1) : .black }
     }

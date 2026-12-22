@@ -230,14 +230,18 @@ extension AIChatViewModel {
 extension AIChatViewModel {
 
     @MainActor
-    func sendWalkieMessage(_ text: String) {
+    @discardableResult
+    func sendWalkieMessage(_ text: String) -> Bool {
+        guard EtoSpeaking.enabled else { return false }
         if isProcessing {
+            let count = promptQueue.count
             enqueuePrompt(overrideText: text, fromWalkie: true)
-            return
+            return promptQueue.count > count
         }
         turnFromWalkie = true
         send(overrideText: text, speech: EtoWalkie.replySpeech)
         if !isProcessing { turnFromWalkie = false }
+        return isProcessing
     }
 
     /// Add the instruction to the outbound copy on every model round, including

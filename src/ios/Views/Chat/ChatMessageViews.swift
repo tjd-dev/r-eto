@@ -676,7 +676,7 @@ struct ChatMessageRow: View {
                         } label: {
                             Label(AppLocalized("Copy as Markdown"), systemImage: "text.quote")
                         }
-                        if let onReadAloud {
+                        if EtoSpeaking.enabled, let onReadAloud {
                             Button {
                                 onReadAloud()
                             } label: {

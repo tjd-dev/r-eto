@@ -20,9 +20,10 @@ SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(FORK_SIGNING_CONDITIONS_$(F
 
 INFOPLIST_KEY_CFBundleDisplayName = $(FORK_DISPLAY_NAME)
 
-// Brand kit (the Blob Identity canvas): EtoAccent is Ultramarine #4166F5,
-// #5E7FFF in dark, in Fork/Resources/Eto.xcassets; EtoLaunch is
-// Fork/Resources/EtoLaunch.storyboard, the still mark on systemBackground.
+// Brand kit (the Blob Identity canvas): EtoAccent is link blue #0000EE,
+// #3366FF in dark, in Fork/Resources/Eto.xcassets and matching
+// EtoPalette.accent; EtoLaunch is
+// Fork/Resources/EtoLaunch.storyboard, the still mark on black in both appearances.
 // The icon is Fork/Resources/AppIcon.icon.
 FORK_ACCENT_COLOR_NAME = EtoAccent
 FORK_LAUNCH_STORYBOARD_NAME = EtoLaunch

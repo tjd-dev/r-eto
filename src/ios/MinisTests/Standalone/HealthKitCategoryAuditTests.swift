@@ -134,7 +134,7 @@ check("a suspect carries a Health-app suggestion naming what to check; a consist
       r("suggestion").contains("If you logged 'medium'") && r("suggestion").contains("Show All Data") && r("consistentSuggestion") == "none")
 let text = between(output, "TEXT<<\n", "TEXT>>") ?? ""
 check("text report: header, counts, the suspect with what older builds meant, the Health hint, read-only note",
-      text.contains("last 180 days, category samples written by Minis (read only)")
+      text.contains("last 180 days, category samples written by R. Eto (read only)")
       && text.contains("Checked 2 types: 2 samples - 1 suspect, 1 consistent, 0 cannot verify")
       && text.contains("SUSPECT") && text.contains("value 2 = light   older builds meant: medium")
       && text.contains("Health app > Browse") && text.hasSuffix("Nothing was changed: this command only reads.\n"), text)

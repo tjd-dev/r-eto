@@ -4,24 +4,17 @@ import Charts
 /// Shared by assistant text blocks and the finished result in a worker's detail sheet.
 struct EtoStationeryView: View {
     let card: EtoStationery
+    var onAsk: ((String) -> Bool)?
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth = 164.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 12) {
-                heading
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                Text(verbatim: card.title)
-                    .font(.title3.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                details
+            if case .recipe(let summary, let servings, let ingredients, let steps) = card.content {
+                EtoRecipeCard(title: card.title, summary: summary, servings: servings,
+                              ingredients: ingredients, steps: steps, onAsk: onAsk)
+            } else {
+                standardCard
             }
-            .font(.body)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 16))
-            .textSelection(.enabled)
 
             if !card.trailingMarkdown.isEmpty {
                 SelectableMarkdownView(markdown: card.trailingMarkdown)
@@ -32,10 +25,27 @@ struct EtoStationeryView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    private var standardCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            heading
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+            Text(verbatim: card.title)
+                .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            details
+        }
+        .font(.body)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 16))
+        .textSelection(.enabled)
+    }
+
     @ViewBuilder
     private var heading: some View {
         switch card.content {
-        case .recipe: Label(AppLocalized("Recipe"), systemImage: "fork.knife")
+        case .recipe: EmptyView()
         case .reminder: Label(AppLocalized("Reminder"), systemImage: "bell")
         case .table: Label(AppLocalized("Table"), systemImage: "tablecells")
         case .calendar: Label(AppLocalized("Calendar"), systemImage: "calendar")
@@ -52,14 +62,7 @@ struct EtoStationeryView: View {
     @ViewBuilder
     private var details: some View {
         switch card.content {
-        case .recipe(let summary, let ingredients, let steps):
-            if let summary { Text(verbatim: summary).foregroundStyle(.secondary) }
-            Divider()
-            Text(AppLocalized("Ingredients")).font(.headline)
-            recipeList(ingredients, numbered: false)
-            Divider()
-            Text(AppLocalized("Directions")).font(.headline)
-            recipeList(steps, numbered: true)
+        case .recipe: EmptyView() // EtoRecipeCard draws the whole card.
         case .reminder(let due, let notes):
             if let due { Label(due, systemImage: "clock").font(.subheadline.weight(.medium)) }
             if let notes { Text(verbatim: notes) }
@@ -96,19 +99,6 @@ struct EtoStationeryView: View {
             section(AppLocalized("Limitations"), limitations)
         case .chart(let style, let unit, let points):
             EtoReplyChart(style: style, unit: unit, points: points)
-        }
-    }
-
-    private func recipeList(_ entries: [String], numbered: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(entries.indices, id: \.self) { index in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(verbatim: numbered ? "\(index + 1)." : "•")
-                        .foregroundStyle(.secondary).monospacedDigit()
-                    Text(verbatim: entries[index])
-                }
-                .accessibilityElement(children: .combine)
-            }
         }
     }
 

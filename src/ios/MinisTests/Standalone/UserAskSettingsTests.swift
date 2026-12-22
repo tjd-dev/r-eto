@@ -228,8 +228,8 @@ check("text-ask nudge: setting (default OFF), exposed, once per run, not after a
       && loopSrc.contains("textAskNudgeSent = true")
       && settingsSrc.contains("static let defaultTextAskNudge = false"))
 check("…a queued user message or the scheduled resume nudge goes first (checked before it)",
-      loopSrc.range(of: "let endInjection = await injectQueuedPromptsAsNewTurn(")!.lowerBound < loopSrc.range(of: "UserAskTextAsk.endsWithDecisionRequest(assistantText)")!.lowerBound
-      && loopSrc.range(of: "if scheduledResumeNudgeOwed, stopReason == .endTurn")!.lowerBound < loopSrc.range(of: "UserAskTextAsk.endsWithDecisionRequest(assistantText)")!.lowerBound)
+      loopSrc.range(of: "let endInjection = await injectQueuedPromptsAsNewTurn(")!.lowerBound < loopSrc.range(of: "UserAskTextAsk.endsWithDecisionRequest(assistantText) {")!.lowerBound
+      && loopSrc.range(of: "if scheduledResumeNudgeOwed, stopReason == .endTurn")!.lowerBound < loopSrc.range(of: "UserAskTextAsk.endsWithDecisionRequest(assistantText) {")!.lowerBound)
 check("the nudge is a hidden user row (never rendered) and an empty answer to it is not an error",
       storeModels.contains("static let internalUserNudgeTexts: [String] = [scheduledResumeNudgeText, userAskTextAskNudgeText")
       && storeModels.contains("\"<system-reminder>If you are waiting on the user to choose or approve something, ask it with user_ask.</system-reminder>\"")

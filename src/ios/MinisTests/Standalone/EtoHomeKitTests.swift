@@ -199,6 +199,10 @@ import Foundation
     }
 }
 func eto_homekit_run(_ action: String, _ options: [String:String], _ cancelled: () -> Bool) -> [String:Any] {
+    if action == "get" { return ["ok":true, "data":["incomplete":true, "name":"Private device"]] }
+    if action == "lights" && options["room"] == nil {
+        return ["ok":false, "error":["code":"invalid_args", "message":"Private error"]]
+    }
     precondition(!cancelled() && action == "lights")
     precondition(options == ["room":"Kitchen", "characteristic":"brightness", "value":"30"])
     return ["ok":true, "data":["confirmed":2]]
@@ -210,11 +214,17 @@ func eto_homekit_run(_ action: String, _ options: [String:String], _ cancelled: 
     precondition(EtoLiveAction.permits("homekit", args: [:], tools: [tool]))
     precondition(EtoHomeKit.request(["action":"set", "room":["Office"]]) == nil)
     precondition(EtoHomeKit.request(["action":"trigger", "hme":"Cabin"]) == nil)
-    let denied = try await EtoHomeKit.run(["action":"trigger", "name":"Good Night"], sessionID:"test")
+    var reports: [String] = []
+    let denied = try await EtoHomeKit.run(["action":"trigger", "name":"Good Night"], sessionID:"test") { reports.append($0) }
     precondition(denied.0 == "disabled" && !denied.1)
     OffloadPermissionManager.shared.result = .allowed
+    let read = try await EtoHomeKit.run(["action":"get", "room":"Kitchen"], sessionID:"test") { reports.append($0) }
+    precondition(read.1 && read.0.contains("Private device"))
+    let bad = try await EtoHomeKit.run(["action":"lights","value":"off"], sessionID:"test") { reports.append($0) }
+    precondition(!bad.1 && bad.0.contains("Private error"))
     let result = try await EtoHomeKit.run(["tool_title":"Dim kitchen lights","action":"lights","room":" Kitchen ",
-                                          "characteristic":"brightness","value":30], sessionID:"test")
+                                          "characteristic":"brightness","value":30], sessionID:"test") { reports.append($0) }
+    precondition(reports == ["permission_denied", "partial_read", "invalid_args"])
     precondition(result.1 && result.0.contains("confirmed"))
     print("HomeKit live routing, permission denial and chat arguments passed")
 }

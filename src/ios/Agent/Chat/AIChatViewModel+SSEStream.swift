@@ -603,7 +603,7 @@ extension AIChatViewModel {
                     case "file_edit": .fileEditTool(path: "")
                     case "browser_use": .browserTool(action: "")
                     case "read_image": .readImageTool(path: "")
-                    case "memory_write", "memory_get", "eto_todos": .memoryTool(action: name)
+                    case "memory_write", "memory_get", "eto_todos", "eto_library", "eto_board", EtoThreadRecall.name: .memoryTool(action: name)
                     case SubAgentDefinition.toolName: .delegateTool(title: "")
                     case UserAskTool.name: .userAskTool  // [T-user-ask]
                     default: .shellTool(command: name)

@@ -441,7 +441,7 @@ private struct SoulEmojiPickerSheet: View {
                                     .frame(width: 38, height: 38)
                                     .background(
                                         Circle().fill(draft == emoji
-                                                      ? Color.accentColor.opacity(0.22)
+                                                      ? EtoPalette.accentWashColor.opacity(0.22)
                                                       : Color.secondary.opacity(0.10))
                                     )
                             }

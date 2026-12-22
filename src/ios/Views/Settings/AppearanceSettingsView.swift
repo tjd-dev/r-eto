@@ -235,7 +235,7 @@ struct AppearanceSettingsView: View {
     /// [T-stop-mode-longpress] OFF by default, also set from the stop button's long-press.
     @AppStorage(StopConfirmPolicy.settingsKey) private var confirmBeforeStopping: Bool = StopConfirmPolicy.defaultValue
     // [FIX-261106-06] The only way back from "Compact & Enable Auto-Compact".
-    @AppStorage(AIChatViewModel.autoCompactKey) private var autoCompact: Bool = false
+    @AppStorage(AIChatViewModel.autoCompactKey) private var autoCompact: Bool = true
     /// [T-thinking-auto-expand-toggle] When true (default, historical
     /// behavior) a NEW streaming thinking block auto-expands while reasoning
     /// streams. When false it stays collapsed until tapped. Read at
@@ -438,7 +438,7 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Context")
             } footer: {
-                Text("When a chat nears its model's context limit, compact older messages into a summary and send without asking. Off by default: R. Eto asks first. The \"Compact & Enable Auto-Compact\" button turns this on.")
+                Text("When a chat nears its model's context limit, compact older messages into a summary and send without asking. Turn this off to ask before sending. You can still read the original messages.")
             }
 
             Section {
@@ -593,7 +593,7 @@ private struct AppIconPickerView: View {
                             Spacer()
                             if appIconMode == option.id {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(Color.accentColor)
                                     .font(.title3)
                             }
                         }
@@ -667,7 +667,7 @@ struct LanguagePickerView: View {
                             Spacer()
                             if appLanguage == lang.id {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(Color.accentColor)
                                     .fontWeight(.semibold)
                             }
                         }

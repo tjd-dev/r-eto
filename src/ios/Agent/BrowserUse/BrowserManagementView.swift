@@ -332,7 +332,7 @@ struct BrowserManagementView: View {
                             .padding(.vertical, 6)
                             .background(
                                 isPresetActive(preset)
-                                    ? Color.accentColor.opacity(0.18)
+                                    ? EtoPalette.accentWashColor.opacity(0.18)
                                     : Color(UIColor.tertiarySystemFill)
                             )
                             .foregroundStyle(

@@ -25,6 +25,7 @@ private struct EtoInbox: DynamicProperty {
 }
 
 struct EtoTodoPreview: View {
+    var showsList = true
     let work: [EtoTask]
     private var inbox = EtoInbox()
     @State private var expanded = false
@@ -47,9 +48,6 @@ struct EtoTodoPreview: View {
                     .frame(minHeight: 46).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            } else {
-                Label("No questions waiting", systemImage: "checkmark.circle")
-                    .font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 44)
             }
             ForEach(questions.prefix(3)) { question in
                 Button {
@@ -70,22 +68,24 @@ struct EtoTodoPreview: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Answer this question")
             }
-            Divider()
-            Button { expanded = true } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "checklist")
-                    Text("Eto’s list").font(.subheadline.weight(.medium))
-                    Spacer()
-                    if let first = work.first(where: { $0.working || $0.queued }) {
-                        Text(first.status).font(.subheadline).foregroundStyle(.secondary)
-                    } else if !inbox.todos.list.open.isEmpty {
-                        Text(inbox.todos.list.open.count, format: .number).foregroundStyle(.secondary)
+            if showsList {
+                if !questions.isEmpty { Divider() }
+                Button { expanded = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checklist")
+                        Text("Eto’s list").font(.subheadline.weight(.medium))
+                        Spacer()
+                        if let first = work.first(where: { $0.working || $0.queued }) {
+                            Text(first.status).font(.subheadline).foregroundStyle(.secondary)
+                        } else if !inbox.todos.list.open.isEmpty {
+                            Text(inbox.todos.list.open.count, format: .number).foregroundStyle(.secondary)
+                        }
+                        Image(systemName: "chevron.forward").font(.caption.bold()).foregroundStyle(.secondary)
                     }
-                    Image(systemName: "chevron.forward").font(.caption.bold()).foregroundStyle(.secondary)
+                    .frame(minHeight: 46).contentShape(Rectangle())
                 }
-                .frame(minHeight: 46).contentShape(Rectangle())
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 8)
         .sheet(isPresented: $expanded) { EtoTodoList() }
@@ -203,7 +203,7 @@ private struct EtoQuestionSheet: View {
     }
 }
 
-private struct EtoTodoList: View {
+struct EtoTodoList: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var todos = EtoTodos.shared
     @ObservedObject private var main = EtoMainChat.shared

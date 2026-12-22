@@ -86,7 +86,7 @@ extension AIChatViewModel {
         let text = (overrideText ?? inputText).trimmingCharacters(in: .whitespacesAndNewlines)
         let pendingAttachments = usingComposer ? attachments : overrideAttachments
         guard !text.isEmpty || !pendingAttachments.isEmpty, isProcessing else { return }
-        if !silent {
+        if !silent && !fromWalkie {
             Haptics.impact(.light)
         }
         // [T-user-ask] §11.4: the user typing a new message while a question

@@ -49,7 +49,7 @@ final class ComposerActionChannel {
         /// whole AIChatView (`destroy for ChatSendButton` /
         /// `destroy for CollectionViewMessageListV3` in iOS 16 crash reports).
         case send, enqueue
-        case walkieAvailable, walkieMessage(String), cancelWalkie
+        case walkieAvailable, walkieMessage(String), cancelWalkie, toggleWalkie, presentWalkie, openBoard
         case back, editTitle
         case openSoulSettings, editMessage(UUID), compactMessage(UUID), shareMessage(UUID)
         /// [T-ios-crash-navmenu-installer-uaf] The navigation bar's "..." menu
@@ -67,7 +67,7 @@ final class ComposerActionChannel {
 /// ComposerActionChannel and run by AIChatView.handleMenuAction.
 enum ChatMenuAction {
     case newChat, compact, clearChat, forceSync, forcePull
-    case openTerminal, openBrowser, browseFiles, skills, mcps, memories
+    case openTerminal, openBrowser, openTodos, openBoard, browseFiles, skills, mcps, memories
     case setEnhancedCache(Bool), setSpeedTier(SpeedTier)
     case setKeepAwake(Bool), setScreenSaverNow(Bool)
     case tokenUsage, copyRequests, copySessionData, share, searchInChat

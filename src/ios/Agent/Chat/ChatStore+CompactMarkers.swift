@@ -22,6 +22,15 @@ private let iCloudLogger = AppLogger(category: "iCloud")
 extension ChatStore {
     // MARK: - Compact Markers
 
+    /// Validate and insert in one ChatStore actor turn. Never publish a memory-only marker.
+    func commitSummary(_ marker: CompactMarker, replacing previous: String?) -> Bool {
+        guard !Task.isCancelled, let anchor = marker.lastCompactedMessageId,
+              messageSessionId(id: anchor) == marker.sessionId,
+              latestCompactMarker(sessionId: marker.sessionId)?.id == previous else { return false }
+        insertCompactMarker(marker)
+        return getCompactMarker(id: marker.id) != nil
+    }
+
     /// Insert a compact marker after a successful compaction.
     func insertCompactMarker(_ marker: CompactMarker) {
         let sql = """

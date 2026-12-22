@@ -281,6 +281,7 @@ extension AIChatViewModel {
     var memoryStatusFragment: String {
         if memoryEnabled {
             return "\n\nMemory status: ENABLED for this session. GLOBAL.md and recent daily logs have been injected above (if non-empty), and memory_get / memory_write are available in the tool list."
+                + (libraryThread == nil ? "" : "\nUse eto_library first for personal facts, pets, family, recipes, reference images, links and saved documents. Search before saving. Prefer user corrections and locked records over old logs. Use daily logs only for work notes. Never duplicate Library items in logs or restore deleted items.")
         } else {
             return "\n\nMemory status: DISABLED for this session. "
                 + "The user has turned off memory for this conversation. "

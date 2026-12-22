@@ -28,6 +28,9 @@ let policy = source("Agent/Chat/ContextPolicy.swift")
 check("one key for the auto-compact setting", vm.contains("static let autoCompactKey = \"autoCompactOnThreshold\""))
 check("send reads the current setting, not the copy from init",
       send.contains("sessionSource == \"shortcut\" || autoCompactSetting") && vm.contains("var autoCompactSetting: Bool { UserDefaults.standard.bool(forKey: Self.autoCompactKey) }"))
+check("automatic by default without overwriting a stored preference",
+      source("MinisApp.swift").contains("register(defaults: [AIChatViewModel.autoCompactKey: true])")
+      && appearance.contains("autoCompact: Bool = true"))
 check("Settings > Appearance has the switch", appearance.contains("@AppStorage(AIChatViewModel.autoCompactKey) private var autoCompact")
       && appearance.contains("Toggle(AppLocalized(\"Auto-Compact\"), isOn: $autoCompact)"))
 check("minis-config chat.autoCompact on the same key",
@@ -41,7 +44,7 @@ check("manualCompactAllowed documents its real use", policy.contains("the manual
 
 let catalog = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: ios.appendingPathComponent("Localizable.xcstrings")))) as? [String: Any])?["strings"] as? [String: Any] ?? [:]
 for k in ["Auto-Compact",
-          "When a chat nears its model's context limit, compact older messages into a summary and send without asking. Off by default: Minis asks first. The \"Compact & Enable Auto-Compact\" button turns this on.",
+          "When a chat nears its model's context limit, compact older messages into a summary and send without asking. Turn this off to ask before sending. You can still read the original messages.",
           "Messages above this point will be compacted into a summary. To undo it later, tap the info button on the divider and choose Revert Compact.",
           "Memory on: read and written in this chat. Tap to turn off.",
           "Memory off: not read or written in this chat. Tap to turn on.",

@@ -16,7 +16,9 @@ final class EtoBrowser: ObservableObject {
         guard case let .chat(chat) = presentation else { return nil }
         return chat
     }
+    let rail = EtoRailState()
     weak var visibleChat: AIChatViewModel?
+    weak var chatActions: ComposerActionChannel?
     var isWide = false
 
     // Before the first message, an empty draft has no cached chat to keep
@@ -81,35 +83,6 @@ extension EnvironmentValues {
     var etoBrowser: EtoBrowser? {
         get { self[EtoBrowserKey.self] }
         set { self[EtoBrowserKey.self] = newValue }
-    }
-}
-
-/// A native control in the split view's detail host, above the scrolling
-/// transcript. The action follows the current window through size changes.
-struct EtoSplitChatListButton: UIViewRepresentable {
-    let showChatList: () -> Void
-
-    final class Coordinator {
-        var action: (() -> Void)?
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIView(context: Context) -> UIButton {
-        let button = UIButton(type: .system)
-        let symbol = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
-        button.setImage(UIImage(systemName: "sidebar.leading", withConfiguration: symbol), for: .normal)
-        button.tintColor = .label
-        button.accessibilityLabel = AppLocalized("Chat List")
-        button.accessibilityIdentifier = "browser.chatList"
-        button.addAction(UIAction { [weak coordinator = context.coordinator] _ in
-            coordinator?.action?()
-        }, for: .primaryActionTriggered)
-        return button
-    }
-
-    func updateUIView(_ button: UIButton, context: Context) {
-        context.coordinator.action = showChatList
     }
 }
 

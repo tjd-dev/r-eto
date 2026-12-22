@@ -494,13 +494,13 @@ extension AIChatView {
                     VStack(alignment: .leading, spacing: 1) {
                         let isThinkingActive = cmd.id == "thinking" && thinkingLevel.isEnabled && thinkingSupported
                         let titleColor: Color = isThinkingActive
-                            ? .blue : (isSelected ? .white : ChatColors.primaryText)
+                            ? Color.accentColor : (isSelected ? .white : ChatColors.primaryText)
                         let subtitleText = (cmd.id == "thinking" && !thinkingSupported)
                             ? AppLocalized("Not supported by current model")
                             : cmd.subtitle
                         let subtitleColor: Color = (cmd.id == "thinking" && !thinkingSupported)
                             ? .secondary
-                            : (isThinkingActive ? .blue.opacity(0.7) : (isSelected ? .white.opacity(0.7) : ChatColors.secondaryText))
+                            : (isThinkingActive ? Color.accentColor.opacity(0.7) : (isSelected ? .white.opacity(0.7) : ChatColors.secondaryText))
                         // [T-slash-picker-product-rules] Title + subtitle
                         // each clamped to a single line. Long skill names
                         // and descriptions used to wrap and pump the row
@@ -549,7 +549,7 @@ extension AIChatView {
                 return isSelected ? .white.opacity(0.8) : ChatColors.secondaryText
             }
             if !thinkingSupported { return .secondary }
-            return thinkingLevel.isEnabled ? .blue : (isSelected ? .white.opacity(0.8) : ChatColors.secondaryText)
+            return thinkingLevel.isEnabled ? Color.accentColor : (isSelected ? .white.opacity(0.8) : ChatColors.secondaryText)
         }
 
         private var thinkingLevelPicker: some View {
@@ -580,7 +580,7 @@ extension AIChatView {
                                 isHighlighted
                                     ? (isClampedHighlight
                                         ? Color.orange.opacity(0.85)
-                                        : Color.blue)
+                                        : Color.accentColor)
                                     : Color.clear
                             )
                             .shadow(color: isHighlighted ? Color.black.opacity(0.15) : .clear, radius: 1.5, x: 0, y: 1)

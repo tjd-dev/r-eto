@@ -36,6 +36,7 @@ final class AudioSessionCoordinator {
 
     private let logger = AppLogger(category: "AudioSession")
     private var active: Set<Intent> = []
+    var walkieCapture = false
 
     /// True while the mic is capturing — reply TTS is suppressed in this state.
     var isCapturing: Bool { active.contains(.capture) }
@@ -109,6 +110,14 @@ final class AudioSessionCoordinator {
     func end(_ intent: Intent) {
         guard active.contains(intent) else { return }
         active.remove(intent)
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        if intent == .capture && walkieCapture {
+            walkieCapture = false
+            Self.sessionQueue.async {
+                try? AVAudioSession.sharedInstance().setAllowHapticsAndSystemSoundsDuringRecording(false)
+            }
+        }
+        #endif
         apply(reason: "end(\(intent))")
     }
 
@@ -213,6 +222,7 @@ final class AudioSessionCoordinator {
         guard needsReconfig || needsActivate else { return }
         if needsActivate { sessionActive = true }
 
+        let allowFeedback = top == .capture && walkieCapture
         let log = logger
         // Tracks queued-but-unapplied profile switches so `beginAndWait` knows
         // whether there is anything to wait for. Incremented here on the main
@@ -228,6 +238,9 @@ final class AudioSessionCoordinator {
                 if needsReconfig {
                     try session.setCategory(cat, mode: mode, options: opts)
                 }
+                #if os(iOS) && !targetEnvironment(macCatalyst)
+                if allowFeedback { try? session.setAllowHapticsAndSystemSoundsDuringRecording(true) }
+                #endif
                 if needsActivate {
                     try session.setActive(true)
                 }

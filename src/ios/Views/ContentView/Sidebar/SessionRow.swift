@@ -638,9 +638,8 @@ struct SessionRow: View, Equatable {
     /// Build a SwiftUI `AttributedString` with `backgroundColor` painted on
     /// every case-insensitive occurrence of every keyword of `query`
     /// ([T-search-multi-keyword]: whitespace separates keywords, and a line
-    /// holding several has all of them marked). Matches Android
-    /// `highlightedAnnotatedString` (commit 545d585) — same theme-aware
-    /// tint, same case-insensitive match, same span-style approach.
+    /// holding several has all of them marked). Use primary ink so a hit
+    /// stays readable in a secondary preview and in both appearances.
     /// (T-search-highlight 8edb74f2)
     static func highlightedAttributedString(text: String, query: String, baseColor: Color) -> AttributedString {
         PerfTrace.measure("SessionRow.highlightedAttributedString") {
@@ -652,7 +651,7 @@ struct SessionRow: View, Equatable {
         var attr = AttributedString(text)
         attr.foregroundColor = baseColor
         guard !query.isEmpty else { return attr }
-        let highlightBg = Color.accentColor.opacity(0.25)
+        let highlightBg = Color.yellow.opacity(0.32)
         let totalChars = text.count
         for range in SearchKeywords.hitRanges(in: text, terms: SearchKeywords.terms(query)) {
             let lo = text.distance(from: text.startIndex, to: range.lowerBound)
@@ -667,7 +666,7 @@ struct SessionRow: View, Equatable {
             let attrHi = attr.index(attr.startIndex, offsetByCharacters: hi)
             let r = attrLo..<attrHi
             attr[r].backgroundColor = highlightBg
-            attr[r].foregroundColor = Color.accentColor
+            attr[r].foregroundColor = Color.primary
             attr[r].inlinePresentationIntent = .stronglyEmphasized
         }
         return attr

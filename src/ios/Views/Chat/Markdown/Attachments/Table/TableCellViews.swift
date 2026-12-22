@@ -126,8 +126,8 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
         if action == #selector(addSelectionToChatInput(_:)) {
             return selectedRange.length > 0
         }
-        if action == #selector(readSelectedAloud) { return selectedRange.length > 0 }
-        if action == #selector(readAllAloud) { return !text.isEmpty }
+        if action == #selector(readSelectedAloud) { return EtoSpeaking.enabled && selectedRange.length > 0 }
+        if action == #selector(readAllAloud) { return EtoSpeaking.enabled && !text.isEmpty }
         // Read-only: never offer edit actions. Also block system Speak
         // (we provide our own TTS via VoiceOutputPlayer).
         let blocked: Set<String> = ["paste:", "cut:", "delete:", "_addShortcut:",
@@ -158,7 +158,7 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
     }
 
     @objc func readSelectedAloud() {
-        guard selectedRange.length > 0,
+        guard EtoSpeaking.enabled, selectedRange.length > 0,
               let range = Range(selectedRange, in: text) else { return }
         VoiceOutputPlayer.shared.stopAll()
         Self.activateReadAloudState()
@@ -166,6 +166,7 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
     }
 
     @objc func readAllAloud() {
+        guard EtoSpeaking.enabled else { return }
         VoiceOutputPlayer.shared.stopAll()
         Self.activateReadAloudState()
         VoiceOutputPlayer.shared.enqueueSegmented(text, sessionId: VoiceOutputPlayer.manualOwnerId)
@@ -247,22 +248,24 @@ final class TableCellTextView: UITextView, UITextViewDelegate {
             }
         }
         // TTS actions — read selected or read all via VoiceOutputPlayer.
-        if selectedRange.length > 0 {
+        if EtoSpeaking.enabled {
+            if selectedRange.length > 0 {
+                children.append(
+                    UICommand(
+                        title: AppLocalized("Read Selected Aloud"),
+                        image: UIImage(systemName: "speaker.wave.2"),
+                        action: #selector(readSelectedAloud)
+                    )
+                )
+            }
             children.append(
                 UICommand(
-                    title: AppLocalized("Read Selected Aloud"),
-                    image: UIImage(systemName: "speaker.wave.2"),
-                    action: #selector(readSelectedAloud)
+                    title: AppLocalized("Read All Aloud"),
+                    image: UIImage(systemName: "play.circle"),
+                    action: #selector(readAllAloud)
                 )
             )
         }
-        children.append(
-            UICommand(
-                title: AppLocalized("Read All Aloud"),
-                image: UIImage(systemName: "play.circle"),
-                action: #selector(readAllAloud)
-            )
-        )
         // Remove system Speak menu if present.
         builder.remove(menu: .speech)
         let menu = UIMenu(title: "", options: .displayInline, children: children)

@@ -67,6 +67,7 @@ struct BridgedAssistantBlockV3: View {
             // rule as the overlay context menu); Read Selection stays available.
             onReadAloud: bridge.isStreaming ? nil : bridge.onReadAloud,
             onSpeakText: bridge.onSpeakText,
+            onAskFromCard: message.isCompactedHistory ? nil : bridge.onAskFromCard,
             browserPool: bridge.browserPool,
             toolSnapshots: bridge.toolSnapshots,
             highlightedBlockId: .constant(nil),

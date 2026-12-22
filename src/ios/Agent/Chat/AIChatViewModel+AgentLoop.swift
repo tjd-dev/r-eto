@@ -792,6 +792,11 @@ extension AIChatViewModel {
             if let etoTools {
                 let live = EtoLiveAction.available(in: messages, at: msgIdx, origin: programmaticTurnOrigin)
                 tools = live ? etoTools : etoTools.filter { !EtoLiveAction.supports($0.name) }
+                // Reading another chat is for user turns only, including follow-up
+                // lookups after a live action. Workers cannot request it via callbacks.
+                if !live && EtoLiveAction.userTurn(in: messages, at: msgIdx, origin: programmaticTurnOrigin) == nil {
+                    tools.removeAll { $0.name == EtoThreadRecall.name }
+                }
             }
 
             // Trim old images: keep only the most recent `kImageContextKeepCount`
@@ -1162,6 +1167,16 @@ extension AIChatViewModel {
             // request starts a fresh text block, so its text never lands in
             // an older one).
             let foldRequestStartBlockIds = Set(messages[msgIdx].blocks.map(\.id))
+            // Only the first request for a fresh user bubble can miss all tools.
+            // A normal final text reply after tool execution is never a miss.
+            let possibleMiss: EtoMissedTool? = {
+                guard let grant = EtoToolReports.shared.consent, !isHelper, remoteDeviceId == nil,
+                      existingMsgIdx != msgIdx, committedBlockCount == 0, foldRequestStartBlockIds.isEmpty,
+                      let user = EtoLiveAction.userTurn(in: messages, at: msgIdx, origin: programmaticTurnOrigin),
+                      messages[user].attachments.isEmpty, messages[user].inputAttachments.isEmpty,
+                      !messages[(user + 1)..<msgIdx].contains(where: { $0.role == .assistant }) else { return nil }
+                return EtoMissedTool(request: messages[user].content, offered: tools.map(\.name), grant: grant)
+            }()
             noteToolFoldRequestStarting(messageId: runMsgId)
             // [T-scheduled-preset-tool] A scheduled fire with a preset first
             // step answers its own envelope with a local stream carrying that
@@ -2110,6 +2125,11 @@ extension AIChatViewModel {
                 if let persistedId = await persistAgentMessage(assistantMessage, tokenUsage: turnUsage, thoughtSignatures: sigMap, streamInterruptCount: interruptCount, modelEntryId: activeEntryId),
                    assistantAgentIdx < agentHistory.count {
                     agentHistory[assistantAgentIdx].dbMessageId = persistedId
+                    if stopReason == .endTurn, !canResume, !userDidCancel, !droppedBridgeEcho,
+                       messages.indices.contains(msgIdx), messages[msgIdx].id == runMsgId {
+                        retireRevisitedDream(at: msgIdx)
+                        saveLibraryDocument(assistantText, at: msgIdx, source: persistedId)
+                    }
                     // [T-error-persist-ios] Persist this turn's error state AFTER the
                     // row exists + dbMessageId is assigned, keyed by that id, so the
                     // indicator survives reload. Write UNCONDITIONALLY (incl. nil) so a
@@ -2122,6 +2142,12 @@ extension AIChatViewModel {
                 hitTurnLimit = false
 
                 if stopReason == .endTurn, !assistantText.isEmpty, !canResume, !userDidCancel {
+                    if let possibleMiss, !Task.isCancelled, !droppedBridgeEcho,
+                       messages.indices.contains(msgIdx), messages[msgIdx].id == runMsgId,
+                       messages[msgIdx].error == nil, !UserAskTextAsk.endsWithDecisionRequest(assistantText),
+                       let report = possibleMiss.report(reply: assistantText, seconds: iterationStreamDuration) {
+                        EtoToolReports.shared.record(report, under: possibleMiss.grant)
+                    }
                     etoDidRelayQuestion(before: msgIdx, reply: assistantText)
                 }
 

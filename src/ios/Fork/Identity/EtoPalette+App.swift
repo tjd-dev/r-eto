@@ -6,7 +6,7 @@
 //  sRGB `Color`s and `UIColor`s, and the tokens that change with the
 //  appearance become dynamic colours: ink is #1A1A1E on light and graphite
 //  #626270 on dark (every mark the app draws; the icon's own #34343C is
-//  only for Icon Composer), the accent lifts from #4166F5 to #5E7FFF, and
+//  only for Icon Composer), the accent lifts from #0000EE to #3366FF, and
 //  the plate runs white to #ECEEF3 or #2A2A31 to #0E0E12.
 //
 
@@ -53,9 +53,11 @@ extension EtoPalette {
         rgb(paint, EtoAppearance(scheme)).color
     }
 
-    /// Eto blue, lifted in dark.
+    /// Link blue, lifted in dark.
     static var accentUIColor: UIColor { dynamicUIColor(light: accent, dark: accentDark) }
     static var accentColor: Color { Color(uiColor: accentUIColor) }
+    /// Use with an opacity behind selected or highlighted content.
+    static var accentWashColor: Color { Color(uiColor: dynamicUIColor(light: accentWash, dark: accentDark)) }
 
     static var plateTopUIColor: UIColor { dynamicUIColor(light: plateLightTop, dark: plateDarkTop) }
     static var plateBottomUIColor: UIColor { dynamicUIColor(light: plateLightBottom, dark: plateDarkBottom) }

@@ -453,6 +453,9 @@ extension ChatStore {
     }
 
     func deleteMessages(sessionId: String) {
+        Task { @MainActor in
+            EtoLibrary.shared.change { try $0.clear(thread: sessionId) }
+        }
         // PER-SESSION: empties one session's messages, changing its preview.
         // The session row itself stays in the list.
         invalidateSessionListCache(sessionId: sessionId)

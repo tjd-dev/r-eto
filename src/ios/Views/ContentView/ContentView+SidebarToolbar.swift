@@ -36,7 +36,10 @@ extension ContentView {
     var splitRailControls: some ToolbarContent {
         ToolbarItemGroup(placement: .bottomBar) {
             if usesSplitRail {
-                if !etoBrowser.isPresented { browserTools }
+                if !etoBrowser.isPresented {
+                    if EtoSpeaking.enabled { EtoRailWalkie(browser: etoBrowser) }
+                    EtoRailDestinations(browser: etoBrowser, tools: AnyView(browserTools))
+                }
                 settingsButton
             }
         }
@@ -62,15 +65,17 @@ extension ContentView {
 
     private var browserTools: some View {
         Menu {
-            Button {
-                if isWideLayout, let chat = etoBrowser.visibleChat,
-                   chat.sessionId.map({ !SessionLockStore.shared.isVisuallyLocked($0) }) ?? true {
-                    etoBrowser.open(chat)
-                } else {
-                    etoBrowser.openStandalone()
+            if !homeUsesVerticalBar {
+                Button {
+                    if isWideLayout, let chat = etoBrowser.visibleChat,
+                       chat.sessionId.map({ !SessionLockStore.shared.isVisuallyLocked($0) }) ?? true {
+                        etoBrowser.open(chat)
+                    } else {
+                        etoBrowser.openStandalone()
+                    }
+                } label: {
+                    Label("Open Browser", systemImage: "globe")
                 }
-            } label: {
-                Label("Open Browser", systemImage: "globe")
             }
             Button {
                 activeToolSheet = .browserManagement
@@ -122,7 +127,7 @@ extension ContentView {
                     .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
-        } else if !etoGreetingIsHeader {
+        } else if !etoGreetingIsHeader && !(homeUsesVerticalBar && isSearching) {
             ToolbarItem(placement: .principal) {
                 // Centre the title over any network badges regardless of button widths.
                 NavBarCenteredTitle {
@@ -150,7 +155,7 @@ extension ContentView {
                     } label: {
                         Label("Hide Sidebar", systemImage: "sidebar.leading")
                     }
-                } else {
+                } else if !homeUsesVerticalBar {
                     settingsButton
                 }
             }
@@ -165,7 +170,7 @@ extension ContentView {
                         selectedIds = Set(sessions.map(\.id))
                     }
                 }
-            } else if hasAlarms {
+            } else if hasAlarms && (!homeUsesVerticalBar || isWideLayout) {
                 Button {
                     showAlarmList = true
                 } label: {
@@ -176,18 +181,25 @@ extension ContentView {
         .minisVisibilityPriority(.low)
         ToolbarItem(placement: .topBarTrailing) {
             if !isSelecting {
-                if !usesSplitRail { browserTools }
+                if homeUsesVerticalBar && !isWideLayout {
+                    // Keep the same controls when the keyboard takes half the rail.
+                    EtoRailDestinations(browser: etoBrowser, home: true, tools: AnyView(Group {
+                        if hasAlarms {
+                            Button { showAlarmList = true } label: { Label("Alarms", systemImage: "alarm") }
+                        }
+                        settingsButton
+                        browserTools
+                    }))
+                } else if !usesSplitRail { browserTools }
             }
         }
         .minisVisibilityPriority(.standard)
-        // [UI-261025-02] Search and new chat as bottom-bar items, search
-        // first: in iPhone Duo's vertical bar the system stacks them at the
-        // bottom of the column (search above new chat, as Messages), on a
-        // horizontal bar they sit in the bottom bar. One group, no spacers;
-        // the group outranks every other item, so when the column runs short
-        // the others overflow first. Not while selecting (the selection
-        // toolbar owns the bottom), nor before onboarding has a model group
-        // to chat with (as the floating buttons did).
+        // The search field lives in the list inset. Keep voice and New Thread
+        // on the rail when the list is active.
+        if EtoSpeaking.enabled && showsHomeBottomBarItems {
+            ToolbarItem(placement: .topBarTrailing) { EtoRailWalkie(browser: etoBrowser, home: true) }
+                .minisVisibilityPriority(.highest)
+        }
         ToolbarItemGroup(placement: .bottomBar) {
             // [UI-261025-04] One column only; two columns use the floating
             // buttons (fabRow). [FIX-261027-01] And only in the vertical bar.
@@ -196,10 +208,9 @@ extension ContentView {
                 // (while they exist) sit above search: added and removed at
                 // the top of the group, so search and new chat stay put at
                 // the column's bottom edge.
-                if homeBarOwnsSpeechControls && speechPresence.isActive {
+                if EtoSpeaking.enabled && homeBarOwnsSpeechControls && speechPresence.isActive {
                     ReadRepliesBarItem()
                 }
-                homeSearchToolbarButton
                 homeNewChatToolbarButton
             }
         }

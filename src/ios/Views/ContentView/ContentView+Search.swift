@@ -37,7 +37,7 @@ extension ContentView {
                              searchCollapsedFolderIds = $searchCollapsedFolderIds,
                              searchMatchedIds = $searchMatchedIds,
                              searchMatchSnippets = $searchMatchSnippets] in
-            try? await Task.sleep(nanoseconds: 300_000_000) // 300ms debounce
+            try? await Task.sleep(nanoseconds: 120_000_000) // Coalesce keystrokes before searching message bodies.
             guard !Task.isCancelled else { return }
             let results = await ChatStore.shared.searchSessions(query: query)
             if !Task.isCancelled {

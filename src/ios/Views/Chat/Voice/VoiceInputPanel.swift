@@ -554,6 +554,17 @@ final class VoiceInputViewModel: ObservableObject {
     /// with its attempt, so the wait ends once and a late callback of an
     /// earlier attempt does nothing.
     private var sendGate = VoiceSendGate()
+    // Walkie supplies one complete WAV after its own detector has drained.
+    // It never needs to wait for another late segment from this model's VAD.
+    private var finishingClip = false
+    func finishWalkieClip(completion: @escaping @MainActor (Bool) -> Void) {
+        finishingClip = true
+        finishCaptureForSend { [weak self] ok in
+            self?.finishingClip = false
+            completion(ok)
+        }
+    }
+
     private var finishCompletion: (@MainActor (Bool) -> Void)?
     private var finishPollTimer: Timer?
 
@@ -1185,6 +1196,12 @@ final class VoiceInputViewModel: ObservableObject {
             }
             if self.pendingTranscriptions > 0 {
                 self.pendingTranscriptions -= 1
+            }
+            if self.finishingClip, let attempt = self.sendGate.pending,
+               self.pendingTranscriptions == 0, self.pendingSegments.isEmpty,
+               generation == self.transcriptGeneration {
+                self.concludeFinishForSend(attempt: attempt,
+                    attemptFailed || self.transcript.isEmpty ? .transcriptionFailed : .send)
             }
         }
         pendingTranscriptionTasks.removeAll { $0.isCancelled }

@@ -540,7 +540,7 @@ struct QuickCommandButton: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(isActive ? Color.blue : Color(white: 0.25))
+            .background(isActive ? Color.accentColor : Color(white: 0.25))
             .foregroundColor(isActive ? .white : .green)
             .cornerRadius(6)
         }

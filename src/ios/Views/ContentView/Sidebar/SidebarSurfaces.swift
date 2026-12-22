@@ -310,7 +310,7 @@ struct FolderCardBackground: ViewModifier {
             .overlay {
                 if isDropTarget {
                     ZStack {
-                        dropShape.fill(Color.accentColor.opacity(0.15))
+                        dropShape.fill(EtoPalette.accentWashColor.opacity(0.15))
                         dropShape.stroke(Color.accentColor, lineWidth: 1.5)
                     }
                 }
@@ -342,7 +342,7 @@ struct FolderMemberRowDropTint: View {
         UnevenRoundedRectangle(
             topLeadingRadius: 0, bottomLeadingRadius: isLast ? 16 : 0,
             bottomTrailingRadius: isLast ? 16 : 0, topTrailingRadius: 0, style: .continuous)
-            .fill(Color.accentColor.opacity(0.15))
+            .fill(EtoPalette.accentWashColor.opacity(0.15))
             .padding(.horizontal, 6)
             .padding(.bottom, isLast ? 4 : 0)
     }

@@ -28,7 +28,7 @@ final class EtoSpeechDownload: ObservableObject {
                 }
                 installed = true
                 VoiceSelectionStore.shared.localInput = true
-                VoiceSelectionStore.shared.localOutput = true
+                if EtoSpeaking.enabled { VoiceSelectionStore.shared.localOutput = true }
             } catch {
                 if !Task.isCancelled { self.error = error.localizedDescription }
                 // Remove incomplete weights so a retry can repair a corrupt pack.
@@ -75,7 +75,7 @@ struct EtoSpeechSettings: View {
                 if download.installed {
                     Toggle("Transcribe on Device", isOn: $selection.localInput)
                         .disabled(mode.isCapturing)
-                    Toggle("Speak on Device", isOn: $selection.localOutput)
+                    if EtoSpeaking.enabled { Toggle("Speak on Device", isOn: $selection.localOutput) }
                 } else if let progress = download.progress {
                     ProgressView(value: progress) {
                         Text(progress >= 0.98 ? "Preparing voice…" : "Downloading English…")
@@ -95,14 +95,16 @@ struct EtoSpeechSettings: View {
             } header: {
                 Text("English · On Device")
             } footer: {
-                if download.installed {
+                if !EtoSpeaking.enabled {
+                    Text(download.installed ? "Turn off on-device dictation to use your configured provider, which may process audio online." : "Download English for offline dictation. Messages you send still go to your chat model.")
+                } else if download.installed {
                     Text("Parakeet transcribes your speech. Pocket TTS reads replies. Turn either off to use your configured provider, which may process audio or text online.")
                 } else {
                     Text("One download of about 395 MB enables English dictation and speech. Both work offline. Messages you send still go to your chat model.")
                 }
             }
 
-            if download.installed {
+            if EtoSpeaking.enabled && download.installed {
                 Section {
                     Picker("Voice", selection: $voice) {
                         ForEach(EtoVoiceProvider.presets, id: \.self) { name in
@@ -130,14 +132,16 @@ struct EtoSpeechSettings: View {
                 }
             }
 
-            Section {
-                Toggle("Speak Walkie-Talkie Replies", isOn: $walkieReplies)
-                    .onChange(of: walkieReplies) { _, enabled in
-                        if enabled { output.isMuted = false }
-                        else { output.stop() }
-                    }
-            } footer: {
-                Text("Open Walkie-Talkie at the top of a chat, then hold the microphone to talk. Typed messages and regular dictation stay silent.")
+            if EtoSpeaking.enabled {
+                Section {
+                    Toggle("Speak Walkie-Talkie Replies", isOn: $walkieReplies)
+                        .onChange(of: walkieReplies) { _, enabled in
+                            if enabled { output.isMuted = false }
+                            else { output.stop() }
+                        }
+                } footer: {
+                    Text("Open Walkie-Talkie at the top of a chat, then hold the microphone to talk. Typed messages and regular dictation stay silent.")
+                }
             }
 
             if download.installed {
@@ -157,7 +161,7 @@ struct EtoSpeechSettings: View {
                 }
             }
         }
-        .navigationTitle("Voice & Speech")
+        .navigationTitle(EtoSpeaking.enabled ? "Voice & Speech" : "Dictation")
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear { stopPreview() }
         .onChange(of: output.isReadingAloud) { if output.isReadingAloud { stopPreview() } }
@@ -210,7 +214,7 @@ struct EtoSpeechLink: View {
         } label: {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Voice & Speech")
+                    Text(EtoSpeaking.enabled ? "Voice & Speech" : "Dictation")
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
                 }
             } icon: {
@@ -223,10 +227,10 @@ struct EtoSpeechLink: View {
         if download.progress != nil { return "Downloading English…" }
         guard download.installed else { return "Download English for offline use" }
         if direction != .output && selection.localInput {
-            if direction == .input || !selection.localOutput { return "Parakeet · On Device" }
+            if !EtoSpeaking.enabled || direction == .input || !selection.localOutput { return "Parakeet · On Device" }
             return "Parakeet & " + voice.capitalized + " · On Device"
         }
-        if direction != .input && selection.localOutput { return voice.capitalized + " · On Device" }
+        if EtoSpeaking.enabled && direction != .input && selection.localOutput { return voice.capitalized + " · On Device" }
         return "English available on device"
     }
 }

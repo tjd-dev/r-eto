@@ -83,7 +83,7 @@ check("··· looks like its neighbours: ellipsis on a tertiary-fill capsule, 44
 check("··· is as tall as the text capsules (hidden subheadline glyph sizes it)",
       folded.contains("Text(verbatim: \"M\")\n                .font(.subheadline)\n                .hidden()"))
 check("··· has a spoken label", folded.contains(".accessibilityLabel(AppLocalized(\"More\"))"))
-check("current folder still inert and tinted", bar.contains(".disabled(current)") && bar.contains("Color.accentColor.opacity(0.15)"))
+check("current folder still inert and tinted", bar.contains(".disabled(current)") && bar.contains("EtoPalette.accentWashColor.opacity(0.15)"))
 check("still scrolls to the current folder (its id is kept)", bar.contains(".id(index)") && bar.contains("proxy.scrollTo(last, anchor: .trailing)"))
 check("browser and folder picker both use the bar",
       browser.components(separatedBy: "PathBreadcrumbBar(\n").count == 3)

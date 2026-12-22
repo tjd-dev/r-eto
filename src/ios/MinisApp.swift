@@ -104,6 +104,7 @@ struct MinisApp: App {
         // (rather than relying on bool(forKey:) reading false) so the default
         // lives in one place; an explicit user choice is left untouched.
         // Supersedes [T-auto-grouping-default-on].
+        UserDefaults.standard.register(defaults: [AIChatViewModel.autoCompactKey: true])
         UserDefaults.standard.register(defaults: [AutoGroupingSetting.key: AutoGroupingSetting.defaultValue])
         // [FEAT-261108-03] The floating window store installs the broker's
         // background `minis-open --float` handler in its init. Created here,
@@ -554,6 +555,7 @@ struct MinisApp: App {
 
                 SessionLockStore.shared.evaluateAppLock()
 
+                EtoToolReports.shared.flush()
                 CrashReporter.shared.onAppLaunch()
                 // [T-resource-diag] Start the 60s port/resource sampler. Cheap
                 // and off the main queue; see ResourceDiagnostics.

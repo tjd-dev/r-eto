@@ -191,7 +191,7 @@ struct ChatShareSelectionView: View {
             // Selected: a tint plus a check badge floating at the leading edge
             // (not a column, so the row keeps the chat's layout); unselected rows
             // show nothing extra.
-            .background(isOn ? Color.accentColor.opacity(0.18) : Color.clear)
+            .background(isOn ? EtoPalette.accentWashColor.opacity(0.18) : Color.clear)
             .overlay(alignment: .leading) {
                 if isOn {
                     // Small, tucked into the 16pt side margin and centred on the row's

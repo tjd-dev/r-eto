@@ -80,11 +80,10 @@ private struct BrowserSurface: View {
     let close: () -> Void
     @State private var showTabs = false
     @State private var showHistory = false
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var verticalBar = VerticalBarProbe.sceneUsesVerticalBar()
 
     private var usesRail: Bool {
-        verticalBar && sizeClass == .compact && pageRadius == 0
+        verticalBar
     }
 
     private var agentDriving: Bool {
@@ -96,7 +95,11 @@ private struct BrowserSurface: View {
             if usesRail {
                 // The canvas is outside the chat's navigation hierarchy.
                 // Give the browser its own system-managed vertical toolbar.
-                NavigationStack { content.navigationBarTitleDisplayMode(.inline) }
+                NavigationStack {
+                    content
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.hidden, for: .navigationBar)
+                }
             } else {
                 content
             }
@@ -119,37 +122,39 @@ private struct BrowserSurface: View {
         if let manager = pool.activeManager {
             let radius = expand == nil ? 0 : pageRadius
             let outline = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            BrowserNavigation(manager: manager, pool: pool, enabled: !agentDriving,
-                              showTabs: $showTabs, showHistory: $showHistory, newTab: newTab,
-                              showChatList: showChatList, expand: expand,
-                              closeTitle: closeTitle, close: close, split: radius > 0, usesRail: usesRail) { start in
-                BrowserPageStage(pool: pool, agentDriving: agentDriving,
-                                 takeoverPending: isTakeoverActive, onTakeover: onTakeover)
-                    .opacity(start ? 0 : 1)
-                    .accessibilityHidden(start)
-                    .overlay {
-                        if start {
-                            EtoBrowserStart { url in
-                                pool.touchActivity()
-                                manager.loadURL(url.absoluteString)
+            VStack(spacing: 0) {
+                BrowserNavigation(manager: manager, pool: pool, enabled: !agentDriving,
+                                  showTabs: $showTabs, showHistory: $showHistory, newTab: newTab,
+                                  showChatList: showChatList, expand: expand,
+                                  closeTitle: closeTitle, close: close, split: radius > 0, usesRail: usesRail) { start in
+                    BrowserPageStage(pool: pool, agentDriving: agentDriving,
+                                     takeoverPending: isTakeoverActive, onTakeover: onTakeover)
+                        .opacity(start ? 0 : 1)
+                        .accessibilityHidden(start)
+                        .overlay {
+                            if start {
+                                EtoBrowserStart { url in
+                                    pool.touchActivity()
+                                    manager.loadURL(url.absoluteString)
+                                }
+                                .background { if radius > 0 { EtoBrowserWallpaper() } }
                             }
-                            .background { if radius > 0 { EtoBrowserWallpaper() } }
                         }
-                    }
-                    // Clip the document separately from the bottom controls.
-                    .clipShape(outline)
-                    .modifier(BrowserPageBackground(extend: usesRail && !start))
-                    .overlay {
-                        if radius > 0 {
-                            outline.strokeBorder(.separator, lineWidth: 0.5).allowsHitTesting(false)
+                        // Clip the document separately from the bottom controls.
+                        .clipShape(outline)
+                        .modifier(BrowserPageBackground(extend: usesRail && radius == 0 && !start))
+                        .overlay {
+                            if radius > 0 {
+                                outline.strokeBorder(.separator, lineWidth: 0.5).allowsHitTesting(false)
+                            }
                         }
-                    }
+                }
+                .id(ObjectIdentifier(manager))
                 BrowserDownloadBanner(manager: manager)
                 if isTakeoverActive && !agentDriving, let onHandBack {
                     BrowserTakeoverControl(onHandBack: onHandBack)
                 }
             }
-            .id(ObjectIdentifier(manager))
         } else {
             VStack {
                 Spacer()
@@ -184,7 +189,29 @@ private struct BrowserPageBackground: ViewModifier {
     }
 }
 
+// Track direction changes without rendering SwiftUI on every pixel of scrolling.
+final class BrowserBarScroll {
+    private var anchor: CGFloat = 0
+
+    func minimized(at y: CGFloat, current: Bool, interacting: Bool) -> Bool {
+        guard interacting, y > 8 else {
+            anchor = max(0, y)
+            return y <= 8 ? false : current
+        }
+        anchor = current ? max(anchor, y) : min(anchor, y)
+        if current ? anchor - y >= 14 : y - anchor >= 32 {
+            anchor = y
+            return !current
+        }
+        return current
+    }
+}
+
 private struct BrowserNavigation<Page: View>: View {
+    @Environment(\.etoBrowser) private var browser
+    @State private var barScroll = BrowserBarScroll()
+    @State private var minimized = false
+    private var compactBar: Bool { minimized && !editing && !start && enabled }
     @ObservedObject var manager: BrowserUseManager
     @ObservedObject var pool: BrowserTabPool
     let enabled: Bool
@@ -218,21 +245,57 @@ private struct BrowserNavigation<Page: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            page(start)
-            controls
+        page(start)
+            .overlay(alignment: .bottom) {
+                ZStack(alignment: .bottom) {
+                    if compactBar {
+                        Button { minimized = false } label: {
+                            Text(verbatim: BrowserSiteIcon.host(address))
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1).truncationMode(.middle)
+                                .padding(.horizontal, 16).frame(height: 30)
+                                .floatingGlass(Capsule(), interactive: true)
+                                .background(.regularMaterial, in: Capsule())
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Show Browser Controls")
+                        .accessibilityValue(address)
+                        .buttonStyle(.plain)
+                        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
+                    } else {
+                        controls
+                            .padding(.vertical, EtoBottomBar.verticalInset)
+                            .transition(.opacity)
+                    }
+                }
                 .padding(.horizontal, EtoBottomBar.horizontalInset)
-                .padding(.vertical, EtoBottomBar.verticalInset)
-                .frame(maxWidth: 760)
-        }
+                .frame(maxWidth: compactBar ? 300 : 760)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: compactBar)
+            }
         // Leave the full-screen pull handle clear of the document.
         .padding(.top, expand == nil ? 24 : (split ? EtoBottomBar.verticalInset : 0))
         .background { if start && !split { EtoBrowserWallpaper().ignoresSafeArea() } }
         .toolbar {
-            if usesRail && !editing {
+            if usesRail {
                 ToolbarItemGroup(placement: .bottomBar) {
-                    Button(action: goBack) {
-                        Label(backTitle, systemImage: "chevron.backward")
+                    if let browser {
+                        if EtoSpeaking.enabled && split { EtoRailWalkie(browser: browser) }
+                        EtoRailDestinations(browser: browser)
+                    }
+                    if !split, let showChatList {
+                        Button(action: showChatList) { Label("Chat List", systemImage: "sidebar.leading") }
+                    }
+                    if split, let browser {
+                        EtoRailBack(rail: browser.rail, browser: browser, title: backTitle, back: goBack)
+                    } else {
+                        Button(action: goBack) { Label(backTitle, systemImage: "chevron.backward") }
+                    }
+                    if canGoForward {
+                        Button {
+                            pool.touchActivity()
+                            manager.goForward()
+                        } label: { Label("Forward", systemImage: "chevron.forward") }
+                        .disabled(!enabled)
                     }
                     Button { showTabs = true } label: {
                         Label("Tabs", systemImage: "square.on.square")
@@ -245,7 +308,19 @@ private struct BrowserNavigation<Page: View>: View {
         }
         // Swipe navigation and in-page history changes can happen without
         // a manager action. Follow WebKit without replacing an in-progress edit.
-        .onReceive(manager.webView.publisher(for: \.url)) { liveURL = $0 }
+        .onReceive(manager.webView.scrollView.publisher(for: \.contentOffset)) { offset in
+            let scroll = manager.webView.scrollView
+            let top = scroll.adjustedContentInset.top
+            let limit = max(0, scroll.contentSize.height + top + scroll.adjustedContentInset.bottom - scroll.bounds.height)
+            let y = min(limit, max(0, offset.y + top))
+            let next = barScroll.minimized(at: y, current: minimized,
+                interacting: enabled && !editing && !start && (scroll.isDragging || scroll.isDecelerating))
+            if next != minimized { minimized = next }
+        }
+        .onReceive(manager.webView.publisher(for: \.url)) { url in
+            if url != liveURL { minimized = false }
+            liveURL = url
+        }
         .onReceive(manager.webView.publisher(for: \.isLoading)) { loading = $0 }
         .onReceive(manager.webView.publisher(for: \.canGoBack)) { canGoBack = $0 }
         .onReceive(manager.webView.publisher(for: \.canGoForward)) { canGoForward = $0 }
@@ -283,17 +358,15 @@ private struct BrowserNavigation<Page: View>: View {
 
     private var controls: some View {
         HStack(spacing: 8) {
-            if !editing && (!usesRail || showChatList != nil) {
+            if !editing && !usesRail {
                 HStack(spacing: 0) {
                     if !split, let showChatList {
                         Button(action: showChatList) { glyph("bubble.left.and.bubble.right") }
                             .accessibilityLabel("Chat List")
                             .accessibilityIdentifier("browser.chatList")
                     }
-                    if !usesRail {
-                        Button(action: goBack) { glyph("chevron.backward") }
-                            .accessibilityLabel(Text(backTitle))
-                    }
+                    Button(action: goBack) { glyph("chevron.backward") }
+                        .accessibilityLabel(Text(backTitle))
                 }
                 .floatingGlass(Capsule())
                 .transition(.opacity)
@@ -366,6 +439,9 @@ private struct BrowserNavigation<Page: View>: View {
         }
         .frame(maxWidth: .infinity, minHeight: EtoBottomBar.height)
         .floatingGlass(Capsule())
+        .background {
+            if !start { Capsule().fill(.regularMaterial) }
+        }
         .overlay(alignment: .bottom) {
             BrowserLoadProgressLine(webView: manager.webView, isLoading: loading)
                 .padding(.horizontal, 20)
@@ -460,6 +536,7 @@ private struct BrowserPageStage: View {
                                              takeoverPending: takeoverPending,
                                              onTakeover: onTakeover)
                         .padding(12)
+                        .padding(.bottom, EtoBottomBar.height + EtoBottomBar.verticalInset)
                 }
                 .transition(.opacity)
             }

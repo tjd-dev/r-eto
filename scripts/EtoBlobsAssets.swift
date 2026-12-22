@@ -8,13 +8,33 @@ enum EtoBlobsAssets {
     static let space = CGColorSpace(name: CGColorSpace.sRGB)!
 
     static func main() throws {
-        for blob in EtoBlob.all {
-            try render([blob], width: 1024, height: 1024, path: "AppIcon.icon/Assets/\(blob.name).png")
-        }
+        try renderSmiley()
         for scale in [2, 3] {
             try render(EtoBlob.all, width: 120 * scale, height: 140 * scale,
                        path: "Eto.xcassets/EtoLaunchMark.imageset/EtoLaunchMark@\(scale)x.png")
         }
+    }
+
+    static func renderSmiley() throws {
+        let ctx = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.translateBy(x: 512, y: 512)
+        ctx.rotate(by: .pi / 24)
+        ctx.setFillColor(red: 1, green: 0.835, blue: 0.075, alpha: 1)
+        ctx.fillEllipse(in: CGRect(x: -336, y: -336, width: 672, height: 672))
+
+        // Cut through to the navy background so the features follow system tinting.
+        ctx.setBlendMode(.clear)
+        for x in [-93, 93] {
+            ctx.fillEllipse(in: CGRect(x: x - 31, y: 18, width: 62, height: 148))
+        }
+        ctx.setLineWidth(44)
+        ctx.setLineCap(.round)
+        ctx.move(to: CGPoint(x: -188, y: -65))
+        ctx.addCurve(to: CGPoint(x: 188, y: -65), control1: CGPoint(x: -122, y: -247),
+                     control2: CGPoint(x: 122, y: -247))
+        ctx.strokePath()
+        try save(ctx, path: "AppIcon.icon/Assets/Smile.png")
     }
 
     static func render(_ blobs: [EtoBlob], width: Int, height: Int, path: String) throws {
@@ -35,6 +55,10 @@ enum EtoBlobsAssets {
                                    end: CGPoint(x: bounds.midX, y: bounds.maxY), options: [])
             ctx.restoreGState()
         }
+        try save(ctx, path: path)
+    }
+
+    static func save(_ ctx: CGContext, path: String) throws {
         let url = resources.appendingPathComponent(path)
         let file = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
         CGImageDestinationAddImage(file, ctx.makeImage()!, nil)

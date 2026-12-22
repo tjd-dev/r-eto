@@ -89,6 +89,7 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
     static let replySpeechKey = "eto.walkie.spokenReplies"
     static let defaultSpeakReplies = true
     static var replySpeech: TurnSpeechOverride {
+        guard EtoSpeaking.enabled else { return .off }
         let enabled = UserDefaults.standard.object(forKey: replySpeechKey) as? Bool ?? defaultSpeakReplies
         return enabled ? .on : .off
     }
@@ -112,6 +113,7 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
     private var recognition: VoiceInputViewModel?
 
     func pull(_ step: EtoWalkiePull.Step, actions: ComposerActionChannel) {
+        guard EtoSpeaking.enabled else { return }
         switch step {
         case .tracking: break
         case .hint: if phase == .idle { phase = .pulling }
@@ -124,10 +126,11 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
 
     // A short press still opens dictation. No tap is emitted if permission,
     // interruption, sliding away or leaving the chat cancelled a longer hold.
-    func beginPress(_ actions: ComposerActionChannel) -> Bool {
-        guard phase == .idle, !VoiceModePreference.shared.isCapturing,
+    func beginPress(_ actions: ComposerActionChannel, alreadyHeld: Bool = false) -> Bool {
+        guard EtoSpeaking.enabled, phase == .idle, !VoiceModePreference.shared.isCapturing,
               actions.send(.walkieAvailable) else { return false }
-        arm(.pressing, actions: actions)
+        if alreadyHeld { start(actions) }
+        else { arm(.pressing, actions: actions) }
         return true
     }
 
@@ -143,7 +146,7 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
     private func arm(_ pending: Phase, actions: ComposerActionChannel) {
         phase = pending
         timer = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: pending == .pressing ? 220_000_000 : 300_000_000)
+            try? await Task.sleep(nanoseconds: pending == .pressing ? 160_000_000 : 300_000_000)
             guard !Task.isCancelled, let self, self.phase == pending else { return }
             self.start(actions)
         }
@@ -174,15 +177,22 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
         let detector = VoiceActivityDetector()
         detector.delegate = self
         VoiceOutputPlayer.shared.stopAll()
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        AudioSessionCoordinator.shared.walkieCapture = true
+        #endif
         do {
             try detector.start()
         } catch {
+            #if os(iOS) && !targetEnvironment(macCatalyst)
+            AudioSessionCoordinator.shared.walkieCapture = false
+            #endif
             cancel()
             Self.report(.startFailed(error.localizedDescription))
             return
         }
         // Snapshot recognition before recording, while the chosen provider
         // still matches the permission check above.
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         let model = VoiceInputViewModel()
         model.prepare()
         recognition = model
@@ -190,7 +200,13 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
         VoiceModePreference.shared.isCapturing = true
         actions.send(.releaseFocus)
         phase = .recording(Date())
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if #available(iOS 18, macOS 15, *) {
+            let input = VoiceSelectionStore.shared.localInput
+            let output = VoiceSelectionStore.shared.localOutput && Self.replySpeech == .on
+            if input || output {
+                Task { await EtoSpeechEngine.shared.warmForWalkie(input: input, output: output) }
+            }
+        }
         // Keep the merged clip within the system recognizer's one-minute limit.
         timer = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 55_000_000_000)
@@ -239,7 +255,7 @@ final class EtoWalkie: ObservableObject, @preconcurrency VoiceActivityDelegate {
             self.segments.removeAll()
             guard let model = self.recognition else { self.cancel(); return }
             model.voiceActivityDidEnd(audioData: wav, reason: .manualFlush)
-            model.finishCaptureForSend { [weak self, weak model] ok in
+            model.finishWalkieClip { [weak self, weak model] ok in
                 guard let self, let model, self.recognition === model else { return }
                 self.recognition = nil
                 self.phase = .idle

@@ -48,8 +48,10 @@ check("chat opening defers navigation, presentations, surface and both composer 
         && chat.components(separatedBy: "ChatRenderLayer { AnyView(inputBar) }").count == 3)
 let inputBar = source("Views/Chat/AIChatView/AIChatView+InputBar.swift")
 let panel = source("Fork/Voice/EtoWalkieGesture.swift")
-check("walkie lives in the measured composer and leaves the transcript and draft interactive",
-      inputBar.contains("EtoWalkiePanel(walkie: walkie")
+check("floating walkie leaves the transcript and draft interactive",
+      chat.contains("EtoFloatingWalkie(walkie: walkie")
+        && panel.contains("EtoWalkiePanel(walkie: walkie")
+        && !inputBar.contains("EtoWalkiePanel(")
         && !chat.contains(".opacity(showWalkie ? 0 : 1)")
         && !chat.contains(".accessibilityHidden(showWalkie)")
         && !chat.contains(".allowsHitTesting(!showWalkie)")
@@ -73,7 +75,8 @@ let controls = source("Views/Chat/AIChatView/AIChatView+ComposerControls.swift")
 check("ordinary chats show Back and Walkie-Talkie above the conversation and More in the composer",
       chat.contains(".toolbar(etoComposerNavigation ? .hidden : .visible, for: .navigationBar)")
         && chat.contains(".overlay(alignment: .top) { chatHeaderActions }")
-        && chat.contains("if etoComposerNavigation && !etoBrowserBesideChat { threadBackButton }")
+        && chat.contains("!chatUsesVerticalBar && !keyboardInRail && (etoComposerNavigation || etoBrowserBesideChat || composerKeyboardCanShow")
+        && chat.contains("                    threadBackButton")
         && chat.contains("Close Walkie-Talkie")
         && !controls.contains("etoBackButton")
         && !controls.contains("EtoBlobMark")
@@ -87,9 +90,14 @@ check("vertical, locked and read-only chats retain system navigation",
         && chat.contains("navBarMenuInstaller"))
 let messages = source("Views/Chat/AIChatView/AIChatView+MessagesArea.swift")
 let floating = between(chat, "var showsFloatingEto: Bool {", "\n    }")
-check("Duo reserves the same header space as a regular chat",
+let orb = between(chat, "@ViewBuilder private var chatSprite: some View {", "\n    }")
+check("chat scrolls behind the floating orb with no full-width plate or gradient",
+      orb.contains("compactChatHeader") && !orb.contains(".background")
+        && chat.contains("floatingChatTitle.frame(height: 60)")
+        && !orb.contains("ChatColors.background") && !orb.contains("LinearGradient"))
+check("Duo and regular chat start the first row below the orb",
       floating.trimmingCharacters(in: .whitespacesAndNewlines) == "!titleIsVisuallyLocked && !isChatSearchActive && !isReadOnly"
-        && messages.contains("showsFloatingEto ? 80 : 0")
+        && messages.contains("showsFloatingEto ? 68 : 0")
         && chat.contains("else if showsFloatingEto {\n            compactChatHeader"))
 check("the vertical rail does not duplicate the floating title when the phone folds",
       chat.contains("showsPrincipal: !chatUsesVerticalBar || isReadOnly || titleIsVisuallyLocked")

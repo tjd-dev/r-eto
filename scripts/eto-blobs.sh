@@ -1,5 +1,5 @@
 #!/bin/bash
-# Regenerate the Icon Composer layers and launch mark from the live sprite.
+# Regenerate the smiley icon and the live sprite’s launch mark.
 set -eu
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)

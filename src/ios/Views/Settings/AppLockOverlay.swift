@@ -29,7 +29,7 @@ struct AppLockOverlay: View {
                             .font(.headline)
                             .padding(.horizontal, 28)
                             .padding(.vertical, 12)
-                            .background(.blue, in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
                             .foregroundStyle(.white)
                     }
                     .disabled(isAuthenticating)

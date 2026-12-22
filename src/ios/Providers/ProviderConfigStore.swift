@@ -3190,7 +3190,7 @@ final class ProviderConfigStore: ObservableObject {
 
     private static func fetchModelsForInstanceUnrouted(_ instance: ProviderInstance, forceRefresh: Bool) async throws -> FetchedModelList {
         #if ETO_FRIENDS
-        if instance.id == EtoFriends.instance { return FetchedModelList(models: [EtoFriends.model], kind: .staticList) }
+        if instance.id == EtoFriends.instance { return FetchedModelList(models: EtoFriends.models, kind: .staticList) }
         #endif
         let customBase = instance.effectiveCustomBaseURL
         let appendV1 = instance.appendV1Suffix

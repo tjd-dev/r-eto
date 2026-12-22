@@ -62,7 +62,7 @@ struct AgentLiveActivityWidget: Widget {
                             HStack(spacing: 0) {
                                 Image(systemName: "bubble.left.fill")
                                     .font(.caption)
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(Color.etoAccent)
                                     .padding(.trailing, 5)
                                 Text(session.title)
                                     .font(.callout.bold())
@@ -134,7 +134,7 @@ struct AgentLiveActivityWidget: Widget {
                                 HStack(spacing: 5) {
                                     Image(systemName: session.toolIcon)
                                         .font(.caption)
-                                        .foregroundStyle(session.isScheduledWait ? .orange : .blue)
+                                        .foregroundStyle(session.isScheduledWait ? .orange : Color.etoAccent)
                                         .id(session.toolIcon)
                                         .transition(.opacity.animation(.easeInOut(duration: 0.35)))
                                     Text(session.toolStatus)
@@ -305,7 +305,7 @@ struct AgentLockScreenView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "bubble.left.fill")
                             .font(.caption)
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.etoAccent)
                         Text(session.title)
                             .font(.subheadline.bold())
                             .lineLimit(1)
@@ -360,7 +360,7 @@ struct AgentLockScreenView: View {
                         HStack(spacing: 5) {
                             Image(systemName: session.toolIcon)
                                 .font(.caption)
-                                .foregroundStyle(session.isScheduledWait ? .orange : .blue)
+                                .foregroundStyle(session.isScheduledWait ? .orange : Color.etoAccent)
                                 .id(session.toolIcon)
                                 .transition(.opacity.animation(.easeInOut(duration: 0.35)))
                             Text(session.toolStatus)
@@ -436,7 +436,7 @@ struct MinimalIconView: View {
         if state.minimalShowsTool && !state.latestToolIcon.isEmpty {
             Image(systemName: state.latestToolIcon)
                 .font(.caption)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.etoAccent)
                 .id(state.latestToolIcon)
                 .transition(.opacity.animation(.easeInOut(duration: 0.35)))
         } else {
@@ -462,7 +462,7 @@ struct CompactTrailingView: View {
         let finished = state.currentSession.map { $0.isCompleted ? $0.endKind : nil } ?? nil
         Image(systemName: icon)
             .font(.body)
-            .foregroundStyle(finished.map(outcomeColor) ?? .blue)
+            .foregroundStyle(finished.map(outcomeColor) ?? Color.etoAccent)
             .id(icon)
             .transition(.opacity.animation(.easeInOut(duration: 0.35)))
     }
@@ -622,4 +622,10 @@ struct StaleNotice: View {
         }
         .foregroundStyle(.orange)
     }
+}
+
+private extension Color {
+    /// EtoPalette.accentDark, which reads on the black island and on a light
+    /// or dark lock screen. The palette isn't part of this target.
+    static let etoAccent = Color(red: 0.2, green: 0.4, blue: 1)
 }

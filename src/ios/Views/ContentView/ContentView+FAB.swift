@@ -4,20 +4,6 @@
 import SwiftUI
 
 extension ContentView {
-    /// [UI-261025-02] Search: opens the search bar at the bottom of the list.
-    /// Hidden while that bar is open, and while there is nothing to search.
-    @ViewBuilder
-    var homeSearchToolbarButton: some View {
-        if (!sessions.isEmpty || EtoMainChat.shared.sessionId != nil) && !showSearchBar {
-            // [T-ios-crash-objectdestroy-fab-uaf] Capture the channel only.
-            Button { [fabActions] in
-                fabActions.send(.openSearch)
-            } label: {
-                Label("Search threads...", systemImage: "magnifyingglass")
-            }
-        }
-    }
-
     /// [UI-261025-02] New chat: a tap opens a new chat (the primary action);
     /// a long press opens the system menu with what the floating button's
     /// long press offered - a new chat with each model group. With no model
@@ -54,26 +40,39 @@ extension ContentView {
         }
     }
 
-    /// [UI-261025-02] The bottom of the list: the search bar while searching,
-    /// nothing otherwise (no floating buttons to make room for).
-    @ViewBuilder
     var homeSearchRow: some View {
-        if showSearchBar && (!sessions.isEmpty || EtoMainChat.shared.sessionId != nil) {
-            searchBar
-                .padding(.horizontal)
-                .padding(.bottom)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+        searchBar
+            .padding(.horizontal, 12)
+            .padding(.bottom, EtoBottomBar.verticalInset)
+            .background(EtoSearchBackdrop())
+            // Duo's rail extends 18 pt into the bottom safe area at rest.
+            // The keyboard supplies a shared bottom edge while editing.
+            .offset(y: showsHomeBottomBarItems && !searchFocused ? 18 : 0)
+            .animation(.easeInOut(duration: 0.25), value: searchFocused)
+    }
+
+    private var draftFromSearchButton: some View {
+        Button { [fabActions] in
+            fabActions.send(.draftFromSearch)
+        } label: {
+            Image(systemName: "square.and.pencil")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Start a new chat with this text")
+        .accessibilityHint("Opens a draft for you to review.")
     }
 
     private var searchBar: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 0) {
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass")
                     .font(.body.weight(.medium))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("Search threads", text: $searchText)
+                TextField("Search or start a chat", text: $searchText, prompt: Text("Search or start a chat").foregroundColor(.secondary))
                     .textFieldStyle(.plain)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
@@ -85,12 +84,15 @@ extension ContentView {
                     .onChange(of: searchText) { scheduleSearch() }
                     .onSubmit { searchFocused = false }
             }
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .frame(maxWidth: .infinity, minHeight: EtoBottomBar.height)
             .contentShape(Rectangle())
             .onTapGesture { searchFocused = true }
 
-            if searchFocused || !searchText.isEmpty || (homeUsesVerticalBar && !isWideLayout) {
-                Button { dismissSearch() } label: {
+            if searchFocused || !searchText.isEmpty {
+                Button {
+                    if searchText.isEmpty { dismissSearch() }
+                    else { searchText = "" }
+                } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
                         .frame(width: 44, height: 44)
@@ -99,10 +101,15 @@ extension ContentView {
                 .buttonStyle(.plain)
                 .accessibilityLabel(searchText.isEmpty ? Text("Cancel") : Text("Clear"))
             }
+            if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                draftFromSearchButton
+                    .foregroundStyle(Color.accentColor)
+            }
         }
         .padding(.leading, 17)
         .padding(.trailing, 6)
         .modifier(SearchBarSurface())
+        .animation(.easeInOut(duration: 0.16), value: searchText.isEmpty)
         .contentShape(.capsule)
         .onAppear { searchBarAppeared() }
     }
@@ -110,6 +117,7 @@ extension ContentView {
     // A GlassEffectContainer suppresses the long-press group menu here.
     // Keep the surfaces separate and let the safe-area inset follow the keyboard.
     var fabRow: some View {
+        let offset = usesSplitRail && !searchFocused ? splitComposerOffset : 0
         let newChat = newChatFAB
             .offset(x: fabDragOffset)
             .simultaneousGesture(fabGroupDrag)
@@ -121,14 +129,17 @@ extension ContentView {
         .padding(.horizontal, 16)
         .avoidingFold()
         .capsuleProtectedFrame("homeFAB")
-        .padding(.bottom, 8)
+        .padding(.bottom, EtoBottomBar.verticalInset)
+        .background(EtoSearchBackdrop())
+        .offset(y: offset)
+        .animation(.easeInOut(duration: 0.2), value: offset)
     }
 
     @ViewBuilder
     private static var newChatIcon: some View {
         let icon = Image(systemName: "square.and.pencil")
             .font(.system(size: 20, weight: .medium))
-            .frame(width: 48, height: 48)
+            .frame(width: EtoBottomBar.height, height: EtoBottomBar.height)
         if #available(iOS 26.0, *) {
             icon.foregroundStyle(.primary)
                 .glassEffect(.regular.interactive(), in: .circle)
@@ -196,5 +207,20 @@ extension ContentView {
                     didDrag.wrappedValue = false
                 }
             }
+    }
+}
+
+/// Keep scrolling rows readable until they reach the controls.
+private struct EtoSearchBackdrop: View {
+    var body: some View {
+        let surface = Color(uiColor: .systemBackground)
+        LinearGradient(stops: [.init(color: .clear, location: 0),
+                               .init(color: surface, location: 0.32),
+                               .init(color: surface, location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .padding(.top, -30)
+            .padding(.bottom, -12)
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
     }
 }

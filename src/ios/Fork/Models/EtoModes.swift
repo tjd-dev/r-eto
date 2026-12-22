@@ -13,6 +13,13 @@
 import CryptoKit
 import Foundation
 
+extension LLMModel {
+    static let claudeOpus56 = LLMModel(id: "claude-opus-5-6", displayName: "Claude Opus 5.6",
+                                       provider: "Anthropic", contextWindow: 1_000_000, maxOutputTokens: 128_000)
+    static let claudeSonnet56 = LLMModel(id: "claude-sonnet-5-6", displayName: "Claude Sonnet 5.6",
+                                         provider: "Anthropic", contextWindow: 1_000_000, maxOutputTokens: 128_000)
+}
+
 enum EtoMode: String, CaseIterable, Identifiable {
     case fast, balanced, smartest
 
@@ -56,8 +63,8 @@ enum EtoMode: String, CaseIterable, Identifiable {
         case .fast:
             return LLMModel(id: "claude-haiku-5-5", displayName: "Claude Haiku 5.5", provider: "Anthropic",
                             contextWindow: 1_000_000, maxOutputTokens: 128_000)
-        case .balanced: return .claudeSonnet55
-        case .smartest: return .claudeOpus55
+        case .balanced: return .claudeSonnet56
+        case .smartest: return .claudeOpus56
         }
     }
 
@@ -107,6 +114,23 @@ enum EtoBundledKey {
     /// Runs when the provider store has its saved state (see `adoptDB`).
     @MainActor
     static func applyIfNeeded(to store: ProviderConfigStore) {
+        if store.instance(for: instanceId) != nil {
+            for mode in EtoMode.allCases {
+                guard var group = store.group(for: mode.groupId) else { continue }
+                let old = group.memberEntryIds
+                group.memberEntryIds = old.map { id in
+                    for (previous, model) in [(LLMModel.claudeOpus55, LLMModel.claudeOpus56),
+                                              (LLMModel.claudeSonnet55, LLMModel.claudeSonnet56)]
+                        where id == instanceId + "/" + previous.id {
+                        let entry = ModelEntry(providerInstanceId: instanceId, model: model)
+                        store.addEntry(entry)
+                        return entry.id
+                    }
+                    return id
+                }
+                if old != group.memberEntryIds { store.updateGroup(group) }
+            }
+        }
         guard isPending, let key else { return }
         // This key must not reach iCloud, from the keychain or with the config.
         LocalOnlyProviders.mark(instanceId)
@@ -134,7 +158,7 @@ enum EtoBundledKey {
         }
         // Titles and small side jobs.
         if store.defaultSubGroupId.flatMap({ store.group(for: $0) }) == nil {
-            store.defaultSubGroupId = EtoMode.fast.groupId
+            store.defaultSubGroupId = EtoMode.balanced.groupId
         }
         UserDefaults.standard.set(fingerprint(key), forKey: appliedKey)
     }

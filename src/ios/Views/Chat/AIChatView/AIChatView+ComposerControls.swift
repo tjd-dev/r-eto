@@ -358,6 +358,10 @@ extension AIChatView {
         let prompt = inlineComposer && composerWidth < 410
             ? AppLocalized("Message") : AppLocalized("Message \(soulName)")
         let field = PastableTextView(
+            smartReply: !vm.isProcessing && !vm.isLoadingSession
+                && showsFloatingEto && vm.editingMessageIndex == nil && isChatViewVisible
+                && !(vm.sessionId.map { SessionLockStore.shared.isLocked($0) } ?? false)
+                ? EtoSmartReply(thread: vm.sessionId, name: soulName, messages: vm.messages) : nil,
             text: inputTextBinding,
             isFocused: $inputFocused,
             hasSelection: $inputHasSelection,

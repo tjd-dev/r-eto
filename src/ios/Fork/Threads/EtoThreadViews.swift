@@ -8,6 +8,7 @@ struct EtoThreadMenu: View {
     let compact: Bool
     var sprite: EtoConversationSprite? = nil
     var spriteSize: CGFloat = 46
+    @Environment(\.etoBrowser) private var browser
     let edit: () -> Void
     @ObservedObject private var main = EtoMainChat.shared
     @ObservedObject private var activity = SessionActivityTracker.shared
@@ -20,6 +21,11 @@ struct EtoThreadMenu: View {
                 NotificationCenter.default.post(name: .newChatRequested, object: nil)
             } label: {
                 Label("New Thread", systemImage: "square.and.pencil")
+            }
+            if let browser {
+                Button { browser.chatActions?.send(.openBoard) } label: {
+                    Label("Test Mode", systemImage: "rectangle.split.3x3")
+                }
             }
             if canEdit {
                 Button(action: edit) { Label("Edit Session", systemImage: "pencil") }
@@ -73,6 +79,7 @@ struct EtoMainChatRow: View {
 
     @ObservedObject private var sync = ICloudSyncActivity.shared
     @State private var showSync = false
+    @State private var pressing = false
 
     @ObservedObject private var main = EtoMainChat.shared
     @ObservedObject private var activity = SessionActivityTracker.shared
@@ -93,9 +100,9 @@ struct EtoMainChatRow: View {
                 Button { EtoThreads.open(main.openId) } label: {
                     EtoGreetingLabel(title: greeting.title, subtitle: detail, leading: greeting.leading,
                                      trailing: greeting.trailing, isHeader: isHeader, running: running,
-                                     selected: selected, unread: unread, syncing: showSync)
+                                     selected: selected, unread: unread, syncing: showSync, pressing: pressing)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(EtoGreetingPress(pressing: $pressing))
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text(verbatim: name) + Text(", ") + Text(greeting.title))
                 .accessibilityValue(detail + (unread ? Text(", ") + Text("Unread") : Text(""))
@@ -104,11 +111,13 @@ struct EtoMainChatRow: View {
             }
             if isHeader { NetworkStatusBadges() }
             if !locked && !searching {
-                EtoTodoPreview(work: work)
+                EtoTodoPreview(showsList: !isHeader, work: work)
+                EtoDreamRow()
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
+        .padding(.bottom, isHeader ? 0 : 8)
         .task(id: syncEnabled && sync.isActive) {
             // Avoid flashing the glow for brief checks with no changes.
             let busy = syncEnabled && sync.isActive
@@ -127,11 +136,13 @@ struct EtoMainChatRow: View {
     }
 
     private func greeting(at date: Date) -> (title: LocalizedStringKey, leading: EtoPaint, trailing: EtoPaint) {
-        switch Calendar.current.component(.hour, from: date) {
-        case 5..<12: ("Good morning", .butter, .flightOrange)
-        case 12..<18: ("Good afternoon", .lagoon, .ultramarine)
-        default: ("Good evening", .ultramarine, .flightOrange)
+        let paints = EtoGlow.paints(at: date)
+        let title: LocalizedStringKey = switch Calendar.current.component(.hour, from: date) {
+        case 5..<12: "Good morning"
+        case 12..<18: "Good afternoon"
+        default: "Good evening"
         }
+        return (title, paints.leading, paints.trailing)
     }
 
     private func subtitle(locked: Bool, active: EtoTask?, running: Bool) -> Text {
@@ -143,12 +154,22 @@ struct EtoMainChatRow: View {
     }
 }
 
+private struct EtoGreetingPress: ButtonStyle {
+    @Binding var pressing: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.onChange(of: configuration.isPressed) { _, down in pressing = down }
+    }
+}
+
 private struct EtoGreetingLabel: View {
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.layoutDirection) private var direction
     let title: LocalizedStringKey
     let subtitle: Text
     let leading, trailing: EtoPaint
     let isHeader, running, selected, unread, syncing: Bool
 
+    let pressing: Bool
     var body: some View {
         HStack(spacing: 8) {
             EtoBlobSprite(activity: running ? .working : .idle)
@@ -174,13 +195,19 @@ private struct EtoGreetingLabel: View {
             .frame(width: 20)
             .accessibilityHidden(true)
             Image(systemName: "chevron.forward").font(.caption.bold())
+                .rotationEffect(.degrees(pressing || selected ? (direction == .rightToLeft ? -90 : 90) : 0))
+                .animation(reduced ? nil : .snappy(duration: 0.22), value: pressing || selected)
                 .foregroundStyle(selected ? Color.accentColor : .secondary).accessibilityHidden(true)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, isHeader ? 28 : 16)
+        .padding(.top, isHeader ? 28 : 16)
+        .padding(.bottom, isHeader ? 0 : 16)
         .background {
             EtoGreetingGlow(leading: leading, trailing: trailing, isHeader: isHeader, syncing: syncing)
                 .padding(.horizontal, -14)
+                .padding(.top, isHeader ? -85 : -24)
+                .padding(.bottom, isHeader ? -138 : -42)
+                .padding(.trailing, isHeader ? -90 : 0)
         }
         .contentShape(Rectangle())
     }
@@ -205,13 +232,13 @@ private struct EtoGreetingGlow: View {
                     ? UnitPoint(x: 0.19 + 0.06 * sin(phase), y: 0.46 + 0.08 * cos(phase))
                     : UnitPoint(x: 0.34 + 0.27 * sin(phase), y: 0.5 + 0.25 * cos(phase))
                 let second = isHeader
-                    ? UnitPoint(x: 0.44 + 0.10 * cos(phase), y: 0.5 - 0.12 * sin(phase))
+                    ? UnitPoint(x: 0.62 + 0.06 * cos(phase), y: 0.42 - 0.12 * sin(phase))
                     : UnitPoint(x: 0.70 + 0.25 * cos(phase), y: 0.5 - 0.22 * sin(phase))
                 ZStack {
-                    RadialGradient(colors: [EtoPalette.color(leading).opacity(0.38), .clear],
-                                   center: first, startRadius: 0, endRadius: 152 + 22 * cos(phase))
-                    RadialGradient(colors: [EtoPalette.color(trailing).opacity(0.28), .clear],
-                                   center: second, startRadius: 0, endRadius: 148 + 20 * sin(phase))
+                    RadialGradient(colors: [EtoGlow.color(leading).opacity(0.38), .clear],
+                                   center: first, startRadius: 0, endRadius: (isHeader ? 225 : 152) + 22 * cos(phase))
+                    RadialGradient(colors: [EtoGlow.color(trailing).opacity(0.28), .clear],
+                                   center: second, startRadius: 0, endRadius: (isHeader ? 264 : 148) + 20 * sin(phase))
                     if syncing {
                         RadialGradient(colors: [.cyan.opacity(0.42), .blue.opacity(0.30), .clear],
                                        center: UnitPoint(x: 0.48 + 0.32 * sin(phase * 4), y: 0.55),
@@ -231,6 +258,17 @@ private struct EtoGreetingGlow: View {
 // MARK: - Opening
 
 enum EtoThreads {
+    /// A worker belongs in its parent’s transcript sheet, never in the sidebar.
+    @MainActor
+    static func openSource(_ id: String, from parent: String?) async {
+        guard let thread = await ChatStore.shared.getSession(id) else { return }
+        guard let owner = thread.parentSessionId else { return open(id) }
+        guard owner == parent, !SessionLockStore.shared.isLocked(id) else { return }
+        NotificationCenter.default.post(name: .openHelperSheet, object: nil, userInfo: [
+            "parentSessionId": owner, "childSessionId": id, "title": thread.title ?? ""
+        ])
+    }
+
     /// The route notifications and links use, so there is one way in.
     @MainActor
     static func open(_ id: String) {
@@ -291,6 +329,16 @@ extension ContentView {
     @ViewBuilder
     var etoEmptyList: some View {
         if etoShowsOnboarding { emptyState }
+        else if !isSelecting && !searchFocused {
+            VStack(spacing: 6) {
+                Text("No other chats yet").font(.headline)
+                Text("Start a chat below and it’ll appear here.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 28)
+            .allowsHitTesting(false)
+        }
     }
 }
 

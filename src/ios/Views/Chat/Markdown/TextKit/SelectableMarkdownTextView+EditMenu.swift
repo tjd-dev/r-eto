@@ -267,14 +267,14 @@ extension SelectableMarkdownTextView {
         // the whole reply — both through the in-app TTS stack.
         // Matching speaker glyph family so the two read-aloud entries read as
         // one feature: selection = plain speaker, whole reply = speaker+waves.
-        if selectedRange.length > 0, onSpeakText != nil {
+        if EtoSpeaking.enabled, selectedRange.length > 0, onSpeakText != nil {
             extras.append(UICommand(
                 title: AppLocalized("Read Selection"),
                 image: UIImage(systemName: "speaker.wave.1"),
                 action: #selector(readSelectionFromMenu(_:))
             ))
         }
-        if onReadAloud != nil {
+        if EtoSpeaking.enabled, onReadAloud != nil {
             extras.append(UICommand(
                 title: AppLocalized("Read from Start"),
                 image: UIImage(systemName: "speaker.wave.2"),

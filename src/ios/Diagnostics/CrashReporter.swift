@@ -902,6 +902,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         for payload in payloads {
             if let crashDiags = payload.crashDiagnostics, !crashDiags.isEmpty {
                 for diag in crashDiags {
+                    EtoAppDiagnostics.shared.incident(since: payload.timeStampBegin,
+                        build: diag.metaData.applicationBuildVersion, os: diag.metaData.osVersion)
                     let exceptionType = diag.exceptionType?.description ?? "unknown"
                     let signal = diag.signal?.description ?? "unknown"
                     let type = "Exception: \(exceptionType) / Signal: \(signal)"
@@ -945,6 +947,9 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
             if let hangDiags = payload.hangDiagnostics, !hangDiags.isEmpty {
                 for diag in hangDiags {
                     let durationMs = diag.hangDuration.converted(to: .milliseconds).value
+                    EtoAppDiagnostics.shared.incident(since: payload.timeStampBegin,
+                        build: diag.metaData.applicationBuildVersion, os: diag.metaData.osVersion,
+                        hangSeconds: durationMs / 1000)
                     let type = "Hang: \(String(format: "%.0f", durationMs))ms"
                     var stack: String?
                     let data = diag.callStackTree.jsonRepresentation()

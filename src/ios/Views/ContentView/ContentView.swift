@@ -425,6 +425,7 @@ struct ContentView: View {
     /// would show the floating buttons on iPhone Duo's outer screen for that
     /// frame. On every other iPhone the seed and the probe are both false.
     @State var homeUsesVerticalBar = VerticalBarProbe.sceneUsesVerticalBar()
+    @State var splitComposerOffset: CGFloat = 0
     /// [UI-261025-05] Whether read replies' controls exist (they come and go
     /// with the floating capsule); flips only, not every playback change.
     @ObservedObject var speechPresence = SpeechControlPresence.shared
@@ -606,7 +607,7 @@ struct ContentView: View {
                 // Route shares, shortcuts and session restoration as usual, but
                 // mount the chat (and its keyboard) only after setup finishes.
                 if completedWelcomeRevision < EtoWelcome.requiredRevision {
-                    EtoWelcome {
+                    EtoWelcome(completedRevision: completedWelcomeRevision) {
                         completedWelcomeRevision = EtoWelcome.requiredRevision
                     }
                 } else {
@@ -625,6 +626,9 @@ struct ContentView: View {
                 }
             }
             .environment(\.etoBrowser, etoBrowser)
+            .background {
+                if EtoSpeaking.enabled { EtoRailHold(browser: etoBrowser).frame(width: 0, height: 0) }
+            }
             .overlay(alignment: .top) {
                 if let toast = forceSyncToast {
                     UserAskBannerYield {
@@ -1467,6 +1471,11 @@ extension ContentView {
     /// First load of the session list and the launch-screen routing, run from
     /// the body's `.task`.
     func runInitialLoad() async {
+        #if DEBUG && targetEnvironment(simulator)
+        if !iCloudSyncEnabled && UserDefaults.standard.bool(forKey: "eto.seedChats") {
+            await ChatStore.shared.seedEtoSamples()
+        }
+        #endif
         // [T-p1-delegate-task] Hidden child sessions never reach the
         // sidebar; they are entered from their parent's helper block.
         // [fork-threads] The main chat leaves the list; what stays are its threads.

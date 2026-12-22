@@ -347,6 +347,7 @@ struct SettingsSheet: View {
                 }
 
                 Section("Logs") {
+                    EtoToolReportingChoice()
                     NavigationLink {
                         LogManagementView()
                     } label: {

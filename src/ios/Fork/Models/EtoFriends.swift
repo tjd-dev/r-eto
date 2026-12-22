@@ -7,9 +7,10 @@ import SwiftAnthropic
 enum EtoFriends {
     static let origin = "https://api.anthropic.com"
     static let instance = "eto-claude-direct"
-    static let group = "eto-claude-sonnet-5"
+    static let group = "eto-claude-opus-5-6"
+    static let secondaryGroup = "eto-claude-sonnet-5" // Keep the existing local group ID.
     static let consent = "eto.claude.direct.consent.v1"
-    static let model = LLMModel.claudeSonnet5
+    static let models: [LLMModel] = [.claudeOpus56, .claudeSonnet56]
 
     static var supported: Bool {
         guard #available(iOS 27, *), Bundle.main.bundleIdentifier == "dev.tjd.eto" else { return false }
@@ -26,22 +27,61 @@ enum EtoFriends {
             return
         }
         LocalOnlyProviders.mark(instance)
-        LocalOnlyProviders.mark(group)
-        if store.instance(for: instance) == nil {
-            store.addInstance(ProviderInstance(id: instance, label: "Claude Sonnet 5",
+        if var existing = store.instance(for: instance) {
+            if existing.label == "Claude Sonnet 5" {
+                existing.label = "Claude"
+                store.updateInstance(existing)
+            }
+        } else {
+            store.addInstance(ProviderInstance(id: instance, label: "Claude",
                 providerType: .anthropic, credentialType: .apiKey))
         }
-        let entry = ModelEntry(providerInstanceId: instance, model: model)
-        store.addEntry(entry)
-        if store.group(for: group) == nil {
-            store.addGroup(ModelGroup(id: group, name: "Claude Sonnet 5",
-                memberEntryIds: [entry.id], defaultThinkingLevel: .low))
+        // Existing installs may still be waiting for 5.6 provider access.
+        let fallback = ModelEntry(providerInstanceId: instance, model: .claudeSonnet5)
+        let previous = fallback.id
+        store.addEntry(fallback)
+        let upgrading = store.group(for: secondaryGroup)?.memberEntryIds == [previous]
+        let entries = models.map { ModelEntry(providerInstanceId: instance, model: $0) }
+        for (id, entry) in zip([group, secondaryGroup], entries) {
+            LocalOnlyProviders.mark(id)
+            store.addEntry(entry)
+            let members = id == group ? [entry.id, entries[1].id, previous] : [entry.id, previous]
+            if var saved = store.group(for: id) {
+                if id == secondaryGroup && upgrading {
+                    saved.memberEntryIds = members
+                    saved.name = entry.model.displayName
+                    store.updateGroup(saved)
+                }
+            } else {
+                store.addGroup(ModelGroup(id: id, name: entry.model.displayName,
+                    memberEntryIds: members, defaultThinkingLevel: id == group ? .medium : .low))
+            }
         }
-        if store.defaultPrimaryGroupId.flatMap({ store.group(for: $0) }) == nil {
+        if store.defaultPrimaryGroupId.flatMap({ store.group(for: $0) }) == nil
+            || (upgrading && store.defaultPrimaryGroupId == secondaryGroup) {
             store.defaultPrimaryGroupId = group
         }
         if store.defaultSubGroupId.flatMap({ store.group(for: $0) }) == nil {
-            store.defaultSubGroupId = group
+            store.defaultSubGroupId = secondaryGroup
+        }
+        if upgrading {
+            for (id, var binding) in store.config.sessionBindings {
+                var changed = false
+                func legacy(_ source: SessionModelSource?) -> Bool {
+                    guard case .group(let id, let resolved) = source else { return false }
+                    return id == secondaryGroup && (resolved == previous || resolved.isEmpty)
+                }
+                if legacy(binding.primarySource) {
+                    binding.primarySource = .group(groupId: group, resolvedEntryId: entries[0].id)
+                    changed = true
+                }
+                if legacy(binding.subModelSource) {
+                    binding.subModelSource = .group(groupId: secondaryGroup, resolvedEntryId: entries[1].id)
+                    changed = true
+                }
+                guard changed else { continue }
+                store.setBinding(binding, for: id)
+            }
         }
     }
 
